@@ -1136,11 +1136,11 @@ function fortShare(c){const me=D.me||{};if(c===me.country)return 1;
 function fort(k,name,lvl,sd){const b=BT.b,f=b?fortShare(b[sd].c):1,n=b?b[sd].n:"";
   return[k,`${name}${lvl?" nivo "+lvl:""}${lvl&&f<1?(f?", pola jer si saveznik "+n:", ništa jer nisi građanin ni saveznik "+n):""}`,+((lvl||0)*5*f).toFixed(2)]}
 function checkDefs(){const me=D.me||{},hq=me.hq||0,b=BT.b;
-  // naredbe daju 15% (gameConfig još piše 10, ali igra daje 15 i u običnoj bitki: Pest 10. 10.)
+  // naredba države daje 30% (high), MU 15%; gameConfig još piše 10 (igra 27. 11.: Gabon high = 30)
   // bonus naredbe zavisi od prioriteta naredbe (high 15%, low 5%), čita se iz battleOrder.getByBattle; bez podatka 15%
-  const ob=b&&b._ordBy&&b._ordBy[BT.side]||{},oc=ob.co||15,om=ob.mo||15;
+  const ob=b&&b._ordBy&&b._ordBy[BT.side]||{},oc=ob.co||30,om=ob.mo||15;
   return[["pat","Patriot (biješ za svoju državu)",20],["co","Naredba tvoje države",oc],["mo","Naredba tvog MU",om],["hq",`MU štab nivo ${hq}`,hq*5],
-    fort("bunk","Bunker u regionu",b&&b.bunker,"def"),fort("base","Vojna baza u regionu napada",b&&b.base,"att"),(me.alliance?["ally",`Savez ${esc(me.alliance.name)} (${me.alliance.share}% razvoja sveta)`,me.alliance.bonus]:["ally","Saveznik tvoje države",10]),["pact",`Odbrambeni pakt sa ${b?esc(pactSd().n):"državom"} (biješ u njenu odbranu)`,b&&(me.pacts||{})[pactSd().c]||0],["res",`Otpor, ${b?esc(b.att.n):"zemlja"} ${b&&b.att.c===me.country?"(tvoja država)":"(saveznik)"}`,b&&b.att.c===me.country?RESB.cit:RESB.ally],["sworn",`Protiv zakletog neprijatelja tvoje države${(D.me||{}).countryName?" ("+D.me.countryName+")":""}`,10],["nolink","Region nije povezan sa prestonicom (važi za branioca)",-25],
+    fort("bunk","Bunker u regionu",b&&b.bunker,"def"),fort("base","Vojna baza u regionu napada",b&&b.base,"att"),(me.alliance?["ally",`Savez ${esc(me.alliance.name)} (${me.alliance.share}% razvoja sveta)`,me.alliance.bonus]:["ally","Saveznik tvoje države",10]),["pact",`Odbrambeni pakt sa ${b?esc(pactSd().n):"državom"} (biješ u njenu odbranu)`,b&&(me.pacts||{})[pactSd().c]||0],["res",`Otpor, ${b?esc(b.att.n):"zemlja"} ${b&&b.att.c===me.country?"(tvoja država)":"(saveznik)"}`,b&&b.att.c===me.country?RESB.cit:RESB.ally],["sworn",`Protiv zakletog neprijatelja tvoje države${(D.me||{}).countryName?" ("+D.me.countryName+")":""}`,10],["foreign","Strana nije tvoja država ni saveznik (State Army)",-5],["nolink","Region nije povezan sa prestonicom (važi za branioca)",-25],
     // gameConfig battle: occupyingYourRegionsMalusPercent −50, lostAttackingRegionMalusPercent −25 (oba se vide u tooltipu bonusa u igri)
     ["occ",`${b?b[BT.side].n:"Ova strana"} drži region tvoje države`,-50],["lost","Napadač je izgubio region iz kog napada",-25]]}
 // bonusi se ne štikliraju: računaju se sami iz bitke i prikazuju kao spisak
@@ -1155,7 +1155,7 @@ function sumChecks(){return checkDefs().reduce((t,[k,,v])=>t+(CK[k]?v:0),0)}
 function readChecks(){return{...CK}}
 function applyChecks(){if(BT.b)bonus.value=Math.max(-100,Math.min(150,sumChecks()))}
 function autoChecks(){const me=D.me||{},b=BT.b;if(!b)return;const sd=b[BT.side],c=sd.c;
-  drawChecks({pat:c===me.country,co:sd.co.includes(me.country),mo:sd.mo.includes(me.mu),hq:(me.hq||0)>0,bunk:BT.side==="def"&&b.bunker>0,ally:me.alliance?(!me.alliance.suspended&&me.alliance.members.includes(c)&&c!==me.country):(me.allies||[]).includes(c),base:BT.side==="att"&&b.base>0,sworn:!!me.enemy&&b[BT.side==="att"?"def":"att"].c===me.enemy,pact:(b.type==="resistance"?BT.side==="att":BT.side==="def")&&!!(me.pacts||{})[pactSd().c]&&pactSd().c!==me.country,res:b.type==="resistance"&&BT.side==="att"&&(c===me.country||(me.alliance?(!me.alliance.suspended&&me.alliance.members.includes(c)):(me.allies||[]).includes(c))),nolink:BT.side==="def"&&b.linked===false,occ:(me.occBy||[]).includes(c),lost:BT.side==="att"&&!!b.lostAtt})}
+  drawChecks({pat:c===me.country,co:sd.co.includes(me.country),mo:sd.mo.includes(me.mu),hq:(me.hq||0)>0,bunk:BT.side==="def"&&b.bunker>0,ally:me.alliance?(!me.alliance.suspended&&me.alliance.members.includes(c)&&c!==me.country):(me.allies||[]).includes(c),base:BT.side==="att"&&b.base>0,sworn:!!me.enemy&&b[BT.side==="att"?"def":"att"].c===me.enemy,pact:(b.type==="resistance"?BT.side==="att":BT.side==="def")&&!!(me.pacts||{})[pactSd().c]&&pactSd().c!==me.country,res:b.type==="resistance"&&BT.side==="att"&&(c===me.country||(me.alliance?(!me.alliance.suspended&&me.alliance.members.includes(c)):(me.allies||[]).includes(c))),nolink:BT.side==="def"&&b.linked===false,foreign:c!==me.country&&!(me.alliance?(!me.alliance.suspended&&me.alliance.members.includes(c)):(me.allies||[]).includes(c)),occ:(me.occBy||[]).includes(c),lost:BT.side==="att"&&!!b.lostAtt})}
 // ugovor i bounty: bounty ove bitke za tvoju stranu + tvoj prosečan ugovor iz poslednjih 7 dana
 // bounty se računa samo dok fond bitke ima para; ugovor tvog MU-a čitamo iz aukcija ugovora za ovu bitku
 // ugovor plaća samo dok MU ne nabije ugovorenu štetu, pa je to gornja granica
@@ -1209,10 +1209,12 @@ function sideSeg(){const b=BT.b;side.innerHTML=b?["att","def"].map(k=>`<input ty
 let loadContracts=async b=>{};
 // bonus naredbe iz igre: battleOrder.getByBattle vraća priority (high/medium/low) naredbe tvoje države i MU-a
 const PRI={high:15,medium:10,low:5};
+// posle updatea naredba DRŽAVE daje duplo (potvrđeno u igri 27. 11.: high = 30%), naredba MU-a ostaje 15/10/5
+const PRIC={high:30,medium:20,low:10};
 async function loadOrders(b){if(b._ordBy)return false;const me=D.me||{};b._ordBy={att:{},def:{}};
   for(const[k,sd]of[["att","attacker"],["def","defender"]]){const L=await api("battleOrder.getByBattle",{battleId:b.id,side:sd},true).catch(()=>[]);
     (Array.isArray(L)?L:[]).filter(o=>o.isActive!==false).forEach(o=>{const v=PRI[o.priority];if(v==null)return;
-      if(o.country&&o.country===me.country)b._ordBy[k].co=v;if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
+      if(o.country&&o.country===me.country)b._ordBy[k].co=PRIC[o.priority];if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
   return true}
 function pickBattle(b,msg){BT.b=b;loadOrders(b).then(ok=>{if(ok&&BT.b===b){autoChecks();applyChecks();RECK="";render()}}).catch(()=>{});loadContracts(b).then(ch=>{if(ch&&BT.b===b){setBountyFromBattle();render()}}).catch(()=>{});const me=D.me||{};
   BT.side=["att","def"].find(k=>b[k].co.includes(me.country)||b[k].mo.includes(me.mu))||["att","def"].find(k=>b[k].c===me.country||(me.allies||[]).includes(b[k].c))||"att";
@@ -1738,10 +1740,10 @@ async function loadUser(name){
     const mine=countries.find(c=>c._id===user.country)||{};
     const me={id:user._id,username:user.username,country:user.country,countryName:CNAME[user.country]||"",mu:user.mu||null,muName:mu.name||"",hq:(mu.activeUpgradeLevels||{}).headquarters||0,allies:mine.allies||[],wars:mine.warsWith||[],enemy:mine.enemy||null,pacts:Object.fromEntries(((dip&&dip.defensivePacts)||[]).map(x=>[x.partner,x.bonusPercent])),
       bar:{hp:sk.health.currentBarValue??null,hpMax:sk.health.value,hpReg:sk.health.hourlyBarRegen||sk.health.value/10,debuffEnd:(user.buffs||{}).debuffEndAt||null,debuff:((user.buffs||{}).debuffCodes||[]).includes("cocain")}};
-    // bonus saveza: kao u igri (alliance config): do 10% razvoja sveta +20%, pa -4% za svaki procenat preko, najmanje -20%
+    // bonus saveza: kao u igri (alliance config): do 10% razvoja sveta +30% (potvrđeno u igri 27. 11.), pa -4% za svaki procenat preko, najmanje -20%
     if(mine.allianceId)try{const [al,wd]=await Promise.all([api("alliance.getById",{allianceId:mine.allianceId}),api("gameStat.getWorldDevelopment")]);
       const sh=wd>0?(al.coreDevelopment||0)/wd*100:0,mm=(al.memberCountries||[]);
-      me.alliance={name:al.name,share:+sh.toFixed(2),bonus:Math.max(-20,+(sh<=10?20:20-4*(sh-10)).toFixed(2)),members:mm.filter(x=>!x.suspended).map(x=>String(x.country)),suspended:!!(mm.find(x=>String(x.country)===user.country)||{}).suspended}}catch(e){}
+      me.alliance={name:al.name,share:+sh.toFixed(2),bonus:Math.max(-20,+(sh<=10?30:30-4*(sh-10)).toFixed(2)),members:mm.filter(x=>!x.suspended).map(x=>String(x.country)),suspended:!!(mm.find(x=>String(x.country)===user.country)||{}).suspended}}catch(e){}
     CUR=null;const myGear={};
     if(eq){const wi=WCODE.indexOf(eq.weapon?.code);if(wi>=0)myGear.weapon={r:wi,atk:eq.weapon.skills?.attack||0,cc:eq.weapon.skills?.criticalChance||0};
       const SK={helmet:"criticalDamages",chest:"armor",pants:"armor",boots:"dodge",gloves:"precision"};
@@ -1879,7 +1881,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="0d310b73b9";
+const VKV="ae9d6525f2";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
