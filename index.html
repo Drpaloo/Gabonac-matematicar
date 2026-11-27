@@ -85,6 +85,11 @@ table.t th.n{text-align:right}
 .arow .al{flex:0 0 78px;font-size:14px;line-height:1.15}.arow .an{display:block;font-size:11px;color:#9aa4b8;margin-top:2px}
 .arow .seg{flex:1 1 auto;gap:4px;flex-wrap:nowrap}
 .arow .seg label,.arow .seg button{padding:9px 0;width:32px;height:38px;box-sizing:border-box;display:inline-flex;justify-content:center;align-items:center;border-radius:9px}
+/* ikonice predmeta kao u igri (media.warera.io), pozadina u boji retkosti */
+.ico{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;border:1px solid var(--rb);background:linear-gradient(to top,var(--rc) 0%,#0d1416 100%);vertical-align:middle;margin-right:6px;flex:0 0 auto}
+.ico img{width:22px;height:22px;object-fit:contain}
+.ico.r0b{--rc:#203033;--rb:#25373a}.ico.r1b{--rc:#0e3524;--rb:#0f3c29}.ico.r2b{--rc:#162b56;--rb:#193062}.ico.r3b{--rc:#342152;--rb:#3b255d}.ico.r4b{--rc:#2e2f11;--rb:#343513}.ico.r5b{--rc:#4a1414;--rb:#5a1a1a}
+.arow .seg .ico{margin:0}
 .arow .seg label i,.arow .seg button i{width:15px;height:15px;margin:0;border-radius:50%;display:block}
 .arow.all .al{font-weight:600}
 .qrow{display:flex;align-items:center;gap:8px;margin:-2px 0 4px;flex-wrap:wrap}.qrow .ql{flex:0 0 78px;font-size:11px;color:#9aa4b8}.qrow .seg{flex:0 0 auto;gap:4px;flex-wrap:nowrap}.qrow .seg button{padding:3px 10px;height:26px;font-size:12px;border-radius:7px}.qrow .seg button[hidden]{display:none}.qrow .qv{flex:1 1 140px;font-size:11px;color:#9aa4b8;line-height:1.25}
@@ -447,9 +452,24 @@ html.snake-live input[type=text],html.snake-live input[type=password],html.snake
     <div class="tbl-wrap"><table class="t" id="dbfTbl"></table></div>
     <div id="dbfDet" class="rsteps"></div>
   </section>
-  <details class="panel" id="tryP">
+  <details class="panel" id="tryP" open>
     <summary>Probaj svoj build</summary>
     <div style="display:grid;gap:16px">
+  <section class="panel hero" id="burstP" aria-live="polite">
+    <div class="eyebrow">BURST DMG</div>
+    <div class="hint" id="burstFor" style="margin:0"></div>
+    <div class="nums">
+      <div class="stat"><span class="k">Jedna sesija odjednom</span><span class="v" id="bDmg" style="font-size:30px">0</span><span class="hint" id="bDmgD"></span></div>
+      <div class="stat"><span class="k">Ukupno za dan</span><span class="v" id="bDay">0</span><span class="hint" id="bDayD"></span></div>
+      <div class="stat"><span class="k">Ostatak dana (regeneracija)</span><span class="v" id="bRest">0</span></div>
+    </div>
+    <div class="nums">
+      <div class="stat"><span class="k">Šteta po udarcu</span><span class="v" id="bHit">0</span><span class="hint" id="bHitD"></span></div>
+      <div class="stat"><span class="k">Udarci: sesija / dan</span><span class="v" id="bHits">0</span></div>
+      <div class="stat"><span class="k">Saldo sesije</span><span class="v" id="bNet">0</span></div>
+    </div>
+    <p class="hint" id="burstNote" style="margin:0"></p>
+  </section>
   <h2 style="margin-bottom:-14px">Tvoj izbor</h2>
   <section class="panel strip" aria-label="Rezime">
     <div class="stat"><span class="k">Prihod / dan</span><span class="v" id="sIn">0</span></div>
@@ -750,11 +770,14 @@ function calc(s){
 
 function seg(id,opts){document.getElementById(id).innerHTML=Object.entries(opts).map(([k,v])=>`<input type="radio" name="${id}" id="${id}-${k}" value="${k}"><label for="${id}-${k}">${v}</label>`).join("")}
 const dot=i=>`<i class="r${i}"></i>`;
+// ikonica predmeta iz igre u boji retkosti; ako slika ne stigne, ostaje obična tačka
+const ICO="https://media.warera.io/images/itemsv2/";
+const ico=(code,i)=>`<span class="ico r${i}b"><img src="${ICO}${code}.webp?v=4" alt="" loading="lazy" onerror="this.parentNode.innerHTML='<i class=&quot;r${i}&quot;></i>'"></span>`;
 // naziv opreme obojen u boju retkosti
-const rn=(i,t)=>`<span class="q${+i}">${dot(i)}${t}</span>`;
-seg("weap",Object.fromEntries(WNAME.map((n,i)=>[i,rn(i,n)])));
+const rn=(i,t,c)=>`<span class="q${+i}">${c?ico(c,i):dot(i)}${t}</span>`;
+seg("weap",Object.fromEntries(WNAME.map((n,i)=>[i,rn(i,n,WCODE[i])])));
 armset.innerHTML=`<div class="arow all"><span class="al">Svi delovi</span><div class="seg" id="arAll">${RAR.map((n,i)=>`<button type="button" data-all="${i}" title="${n}" aria-label="Svi delovi: ${n}">${dot(i)}</button>`).join("")}</div></div>`+
-  SLOTS.map(sl=>`<div class="arow"><span class="al">${SLN[sl]}<span class="an" id="an-${sl}"></span></span><div class="seg" id="ar-${sl}">${RAR.map((n,i)=>`<input type="radio" name="ar-${sl}" id="ar-${sl}-${i}" value="${i}"><label for="ar-${sl}-${i}" title="${n}" aria-label="${SLN[sl]}: ${n}">${dot(i)}</label>`).join("")}</div></div><div class="qrow" id="qrow-${sl}"></div>`).join("");
+  SLOTS.map(sl=>`<div class="arow"><span class="al">${SLN[sl]}<span class="an" id="an-${sl}"></span></span><div class="seg" id="ar-${sl}">${RAR.map((n,i)=>`<input type="radio" name="ar-${sl}" id="ar-${sl}-${i}" value="${i}"><label for="ar-${sl}-${i}" title="${n}" aria-label="${SLN[sl]}: ${n}">${ico(sl,i)}</label>`).join("")}</div></div><div class="qrow" id="qrow-${sl}"></div>`).join("");
 const armRead=()=>Object.fromEntries(SLOTS.map(sl=>{const c=document.querySelector(`input[name=ar-${sl}]:checked`);return[sl,c?+c.value:null]}));
 function armShow(){const a=armRead();SLOTS.forEach(sl=>{const e=document.getElementById("an-"+sl);if(e)e.textContent=a[sl]==null?"":RAR[a[sl]]});
   const u=SLOTS.every(k=>a[k]!=null&&a[k]===a.helmet);document.querySelectorAll("#arAll button").forEach(b=>b.classList.toggle("on",u&&+b.dataset.all===a.helmet))}
@@ -762,9 +785,9 @@ armset.addEventListener("click",e=>{const b=e.target.closest("button[data-all]")
   document.getElementById("ar-gloves-"+b.dataset.all).dispatchEvent(new Event("input",{bubbles:true}))});
 
 
-seg("ammo",{none:"Bez",light:dot(1)+"Light",ammo:dot(2)+"Ammo",heavy:dot(3)+"Heavy"});
-seg("food",{bread:"Bread",steak:"Steak",fish:"Riba"});
-seg("pill",{yes:"Da",no:"Ne"});
+seg("ammo",{none:"Bez",light:ico("lightAmmo",1)+"Light",ammo:ico("ammo",2)+"Ammo",heavy:ico("heavyAmmo",3)+"Heavy"});
+seg("food",{bread:ico("bread",1)+"Bread",steak:ico("steak",2)+"Steak",fish:ico("cookedFish",3)+"Riba"});
+seg("pill",{yes:ico("cocain",3)+"Da",no:"Ne"});
 const KEYS=["weap","ammo","food","pill"];
 // kvalitet komada kad ga ne bira preporuka (ona bira po komadu): sredina raspona stata u istoj boji
 const QDEF=50;
@@ -826,6 +849,20 @@ const ITEM={steak:"Steak",iron:"Iron",fish:"Riba",cookedFish:"Cooked fish"};
 // ručni izbor: uz nož ide bez municije, uz ostalo oružje bar zelena
 function fixAmmo(){for(const[w,m]of[["weap","ammo"]]){const wv=document.querySelector(`input[name=${w}]:checked`),mv=document.querySelector(`input[name=${m}]:checked`);if(!wv||!mv||okA(wv.value,mv.value))continue;
   const t=document.getElementById(m+"-"+(+wv.value===0?"none":"light"));if(t)t.checked=true}}
+// BURST DMG: jedna sesija odjednom (pun health i hunger, pod pill-om, bez regeneracije) i ceo dan,
+// sa opremom iz kartice i bonusom izabrane bitke; poređenje sa opremom koju sad nosiš (CUR, pravi statovi)
+function drawBurst(s,r){try{
+  const rb=calc({...s,burst:true}),pct=(a,b)=>b>0?(a/b-1)*100:0;
+  const dd=(el,a,b)=>{if(!CUR||!(b>0)){el.textContent="";return}const d=pct(a,b);el.textContent=Math.abs(d)<0.05?"isto kao oprema koju nosiš":`${d>0?"+":"−"}${fmt(Math.abs(d),1)}% u odnosu na opremu koju nosiš`;el.style.color=d>0.05?"var(--good)":d<-0.05?"var(--bad)":""};
+  let wb=null,wd=null;if(CUR&&CUR.arm){const w={...s,weap:CUR.weap??s.weap,arm:CUR.arm,armor:CUR.armor??s.armor,own:null,qs1:Object.fromEntries(Object.keys(s.qs1||{}).map(k=>[k,.5]))};
+    try{if(!okA(w.weap,w.ammo))w.ammo=+w.weap===0?"none":"light"}catch(e){}wb=calc({...w,burst:true});wd=calc(w)}
+  bDmg.textContent=fk(rb.dmg);bDay.textContent=fk(r.dmg);bRest.textContent=fk(Math.max(0,r.dmg-rb.dmg));
+  bHit.textContent=fk(r.h>0?r.dmg/r.h:0);bHits.textContent=`${fmt(rb.h)} / ${fmt(r.h)}`;
+  bNet.textContent=sg(rb.net);bNet.style.color=rb.net>=0?"var(--good)":"var(--bad)";
+  dd(bDmgD,rb.dmg,wb&&wb.dmg);dd(bDayD,r.dmg,wd&&wd.dmg);dd(bHitD,r.h>0?r.dmg/r.h:0,wd&&wd.h>0?wd.dmg/wd.h:0);
+  burstFor.textContent=BT.b?`${bName(BT.b)}, ${BT.side==="att"?"napad":"odbrana"}, bonus ${s.bonus}%`:`Bez izabrane bitke, bonus ${s.bonus}% (izaberi bitku gore)`;
+  burstNote.textContent=`Sesija = pun health i hunger odjednom, pod pill-om (+60%), bez čekanja regeneracije. Dan = sesija plus ${fmt(r.h-rb.h)} udaraca iz regeneracije. Šteta po udarcu je prosek sa promašajima i kritovima. Saldo sesije ne računa firme ni rad.${wd?` Opremom koju nosiš: sesija ${fk(wb.dmg)}, dan ${fk(wd.dmg)}.`:""}`;
+}catch(e){burstNote.textContent="BURST DMG trenutno ne mogu da izračunam."}}
 function render(){fixAmmo();armShow();qShow();
   const s=getState();bonusO.textContent=s.bonus+"%";
   const G=D.myGear;mineNote.textContent=G&&G.weapon?`Za boju koju nosiš računa tvoju pravu opremu. Nosiš: ${WNAME[G.weapon.r]} (attack ${G.weapon.atk}, crit ${G.weapon.cc}%)`+(G.helmet?`, ${SETM[G.helmet.r]} set: `+SLOTS.map(sl=>G[sl]?SLN[sl].toLowerCase()+" "+G[sl].v:"").filter(Boolean).join(", "):""):"Ne vidim tvoju opremu.";
@@ -837,6 +874,7 @@ function render(){fixAmmo();armShow();qShow();
   const tot=Math.max(r.I,r.O);barOut.style.width=(r.O/tot*100)+"%";barNet.style.width=(Math.max(0,r.net)/tot*100)+"%";
   barNote.textContent=r.net>=0?`Troškovi pojedu ${fmt(r.O/r.I*100)}% prihoda`:`Troškovi su ${fmt(-r.net)} coins dnevno veći od prihoda`;
   hitsNote.textContent=`~${fmt(r.h)} udaraca · ${r.meals} obroka`;
+  drawBurst(s,r);
   const row=(l,v,neg)=>`<tr><td>${l}</td><td>${neg?"−":"+"}${fmt(v,1)}</td></tr>`;
   ledger.innerHTML=`<tr class="sec"><td colspan="2">Prihod</td></tr>`+
     row(firmMan.value===""?"Firme (iz API-ja)":"Firme (upisao si ručno)",r.inc.firms)+row("Tvoj rad (svoja firma i posao kod drugog)",r.inc.rad)+row(`Case-ovi sa pogođenih udaraca (loot ${BASE.loot}%)`,r.inc.cases)+row("Wooden case-ovi",r.inc.wooden)+row("Pool loot iz bitaka",r.inc.pool)+
@@ -1241,7 +1279,7 @@ function tables(){
     tFirms.innerHTML=`<tr><th>Firma</th><th>Proizvod</th><th class="n">Motor PP</th><th class="n">Radnici PP</th><th class="n">Plate</th><th class="n">Coins / dan</th></tr>`+
       D.firms.map(f=>`<tr><td>${esc(f.name)} <span class="hint">${f.n!=null?f.n+"/"+f.cap+" radnika · ":""}skladište ${fmt(f.stor,0)}/${f.storCap}${f.full?" PUNO":""}</span></td><td>${itName(f.item)}</td><td class="n">${fmt(f.mot,0)}</td><td class="n">${f.wPP!=null?fmt(f.wPP,0):"–"}</td><td class="n">${f.wage!=null?"−"+fmt(f.wage,1):"–"}</td><td class="n">${fmt(f.perDay,1)}</td></tr>`+
         (f.staff||[]).map(e=>`<tr><td colspan="3" style="padding-left:18px"><span class="hint">↳</span> ${esc(e.name)} <span class="hint">${e.age} god.${e.retire!=null&&e.retire<=14?` · penzija za ${e.retire} d`:""}</span></td><td class="n">${fmt(e.pp,0)}</td><td class="n">−${fmt(e.wage,1)}</td><td class="n"><span class="hint">+${fmt(e.bonus||0,0)}%</span></td></tr>`).join("")).join("")+
-      (D.keyless?`<tr><td colspan="6">Zaposleni (NPC) i plate se vide samo sa API ključem; bez njega su ovde samo motori (zaposleni nisu uračunati)</td></tr>`:D.rosterFail?`<tr><td colspan="6">Radnici nisu učitani za ${D.rosterFail} firmi (greška API-ja), njihov deo nije uračunat</td></tr>`:"")+
+      (D.keyless?`<tr><td colspan="6">Zaposleni (NPC) i plate se vide samo sa API ključem; bez njega su ovde samo motori (zaposleni nisu uračunati)</td></tr>`:D.rosterFail?`<tr><td colspan="6">Radnici nisu učitani za ${D.rosterFail} firmi (${esc(D.rosterErr||"greška API-ja")}), njihov deo nije uračunat</td></tr>`:"")+
       `<tr><td colspan="5">Tvoj rad u svojoj firmi (energija, procena, neprovereno)</td><td class="n">+${fmt(selfInc(),1)}</td></tr>`+
       `<tr><td colspan="5"><strong>Ukupno dnevno</strong></td><td class="n"><strong>${fmt(D.firmsTotal+radInc(),1)}</strong></td></tr>`;
     firmNote.textContent=`Cene sa marketa preuzete ${stamp} (proizvod po najboljoj kupovnoj ponudi, sirovina po najjeftinijoj prodajnoj). PP radnika i plate su iz API-ja (employee.getCompanyRoster, obračun igre; nije nezavisno proveren). Bonusi regiona, države i depozita se ne računaju (neprovereno posle updatea).`;
@@ -1401,7 +1439,7 @@ function showTab(t){if(t==="skilovi")setTimeout(skManual,0);if(t==="skilovi")pla
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){showTab(b.dataset.tab);window.scrollTo({top:0})}});
 // uvek kreće od Pregleda
 // duga objašnjenja idu iza „objašnjenje“, kratke poruke ostaju vidljive
-const KEEPH=new Set(["resetNote","bInfo","hitsNote","mineNote","barNote","repMsg","recNote","skLeft","skMNote","skCardNote","plInNote","plReset","plOrder","ecSelf","plFree"]);
+const KEEPH=new Set(["resetNote","bDmgD","bDayD","bHitD","burstFor","bInfo","hitsNote","mineNote","barNote","repMsg","recNote","skLeft","skMNote","skCardNote","plInNote","plReset","plOrder","ecSelf","plFree"]);
 document.querySelectorAll(".wrap .hint, .wrap .foot").forEach(h=>{if(KEEPH.has(h.id)||h.closest("summary,label,#share,#login,.why"))return;
   const d=document.createElement("details");d.className="why";d.innerHTML="<summary>objašnjenje ▾</summary>";h.replaceWith(d);d.appendChild(h);if(h.tagName==="P")h.style.margin="0"});
 // ručni raspored skilova: menjaš nivoe i vidiš štetu i saldo
@@ -1765,9 +1803,9 @@ async function loadUser(name){
     const vpp=it=>{const c=cfg[it]||{};const inp=Object.entries(c.productionNeeds||{}).reduce((t,[i,q])=>t+(PR[i]?.ask||0)*q,0);return((PR[it]?.bid||0)-inp)/(c.productionPoints||1)};
     // Model firme (posle updatea 26.10.2026): PP/dan = motor (24 × nivo, ekran igre) + radnici (employee.getCompanyRoster.hourly.production × 24, traži API ključ); plate = hourly.wageCost × 24.
     // Bonusi regiona, države i depozita se NE računaju (neprovereno posle updatea); etika stranke je uklonjena.
-    const firms=[];let engines=0,workNet=0,wages=0,rosterFail=0;
+    const firms=[];let engines=0,workNet=0,wages=0,rosterFail=0,rosterErr="";
     for(const c of comps){const lvl=c.activeUpgradeLevels?.automatedEngine||0,it=c.itemCode,v=vpp(it),rg=await region(c.region);
-      let ro=null;if(KEY)try{ro=await api("employee.getCompanyRoster",{companyId:c._id},true)}catch(e){rosterFail++}
+      let ro=null;if(KEY)for(let t=0;t<3&&!ro;t++)try{ro=await api("employee.getCompanyRoster",{companyId:c._id},true)}catch(e){rosterErr=e&&e.message||String(e);if(/ključ nije prihvaćen/.test(rosterErr))break;await slp(1500*(t+1))}if(KEY&&!ro)rosterFail++
       const h=ro&&ro.hourly,emps=(ro&&ro.employees)||[];
       const wPP=h&&h.production!=null?24*h.production:null,wage=h&&h.wageCost!=null?24*((h.wageCost||0)+(h.managerCost||0)):null;
       const staff=emps.map(e=>({name:e.name,age:e.age,pp:24*((e.estimate||{}).production||0),wage:24*(e.wage||0),bonus:(e.productionBonus||{}).total,retire:e.retireInDays,pot:e.potential,potMax:e.potentialMax,trainedToday:e.trainingsToday})).sort((a,b)=>b.pp-a.pp);
@@ -1779,7 +1817,7 @@ async function loadUser(name){
     let act=[];try{let cur=null;for(let i=0;i<3;i++){const inp={isActive:true,limit:100};if(cur)inp.cursor=cur;const d=await api("battle.getBattles",inp);act=act.concat(d.items);cur=d.nextCursor;if(!cur)break}}catch(e){}
     const sd=(b,k)=>({c:b[k].country,n:CNAME[b[k].country]||(b.type==="resistance"&&k==="attacker"?"Pobunjenici":"?"),co:b[k].countryOrders||[],mo:b[k].muOrders||[]});
     const activeBattles=act.map(b=>({id:b._id,type:b.type,at:b.createdAt,region:"",bunker:0,att:sd(b,"attacker"),def:sd(b,"defender")}));
-    D={...FALLBACK,updatedAt:new Date().toISOString(),me,activeBattles,firms,firmsEngines:engines,firmsWorkers:workNet,wagesPaid24h:wages,firmsTotal:engines+workNet,rosterFail,
+    D={...FALLBACK,updatedAt:new Date().toISOString(),me,activeBattles,firms,firmsEngines:engines,firmsWorkers:workNet,wagesPaid24h:wages,firmsTotal:engines+workNet,rosterFail,rosterErr,
       prices:{steak:fv(PR.steak.ask,"steak"),ask_bread:fv(PR.bread.ask,"ask_bread"),ask_cookedFish:fv(PR.cookedFish.ask,"ask_cookedFish"),ask_lightAmmo:fv(PR.lightAmmo.ask,"ask_lightAmmo"),ask_ammo:fv(PR.ammo.ask,"ask_ammo"),ask_heavyAmmo:fv(PR.heavyAmmo.ask,"ask_heavyAmmo"),ask_cocain:fv(PR.cocain.ask,"ask_cocain"),case1:fv(PR.case1.bid,"case1"),case2:fv(PR.case2.bid,"case2"),wooden:PR.woodenCase.bid},
       craftMats:(PR.scraps.bid>0&&PR.scraps.ask>0&&PR.steel.bid>0&&PR.steel.ask>0)?{scraps:PR.scraps,steel:PR.steel}:FALLBACK.craftMats,equipment:{...FALLBACK.equipment},myGear,
       week:{hits:0,dmg:0,case1:0,case2:0,bounty:0,contract:0,bountyPer1k:0.05},battles:[],keyless:!KEY,
@@ -1881,7 +1919,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="ae9d6525f2";
+const VKV="24b32aa13c";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
