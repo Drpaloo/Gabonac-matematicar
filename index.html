@@ -582,7 +582,7 @@ tr.cur td{background:var(--brass-soft)}
     <p class="hint" style="margin:4px 0 8px">Coins po proizvodnom poenu: (prodajna cena minus sirovine) ÷ PP recepta, bez bonusa regiona.</p>
     <div class="tbl-wrap"><table class="t" id="tEcTop"></table></div>
   </details>
-  <details class="panel">
+  <details class="panel" open>
     <summary>Firme uživo</summary>
     <p class="hint" id="firmNote" style="margin:0 0 8px"></p>
     <div class="tbl-wrap"><table class="t" id="tFirms"></table></div>
@@ -1231,8 +1231,9 @@ function tables(){
   if(D.firms.length){
     const stamp=PRT&&PRT.at?new Date(PRT.at).toLocaleTimeString("sr-Latn"):"nepoznato";
     tFirms.innerHTML=`<tr><th>Firma</th><th>Proizvod</th><th class="n">Motor PP</th><th class="n">Radnici PP</th><th class="n">Plate</th><th class="n">Coins / dan</th></tr>`+
-      D.firms.map(f=>`<tr><td>${esc(f.name)} <span class="hint">${f.n!=null?f.n+"/"+f.cap+" radnika · ":""}skladište ${fmt(f.stor,0)}/${f.storCap}${f.full?" PUNO":""}</span></td><td>${itName(f.item)}</td><td class="n">${fmt(f.mot,0)}</td><td class="n">${f.wPP!=null?fmt(f.wPP,0):"–"}</td><td class="n">${f.wage!=null?"−"+fmt(f.wage,1):"–"}</td><td class="n">${fmt(f.perDay,1)}</td></tr>`).join("")+
-      (D.keyless?`<tr><td colspan="6">Radnici i plate: treba API ključ, pa su ovde samo motori (nije uračunato)</td></tr>`:D.rosterFail?`<tr><td colspan="6">Radnici nisu učitani za ${D.rosterFail} firmi (greška API-ja), njihov deo nije uračunat</td></tr>`:"")+
+      D.firms.map(f=>`<tr><td>${esc(f.name)} <span class="hint">${f.n!=null?f.n+"/"+f.cap+" radnika · ":""}skladište ${fmt(f.stor,0)}/${f.storCap}${f.full?" PUNO":""}</span></td><td>${itName(f.item)}</td><td class="n">${fmt(f.mot,0)}</td><td class="n">${f.wPP!=null?fmt(f.wPP,0):"–"}</td><td class="n">${f.wage!=null?"−"+fmt(f.wage,1):"–"}</td><td class="n">${fmt(f.perDay,1)}</td></tr>`+
+        (f.staff||[]).map(e=>`<tr><td colspan="3" style="padding-left:18px"><span class="hint">↳</span> ${esc(e.name)} <span class="hint">${e.age} god.${e.retire!=null&&e.retire<=14?` · penzija za ${e.retire} d`:""}</span></td><td class="n">${fmt(e.pp,0)}</td><td class="n">−${fmt(e.wage,1)}</td><td class="n"><span class="hint">+${fmt(e.bonus||0,0)}%</span></td></tr>`).join("")).join("")+
+      (D.keyless?`<tr><td colspan="6">Zaposleni (NPC) i plate se vide samo sa API ključem; bez njega su ovde samo motori (zaposleni nisu uračunati)</td></tr>`:D.rosterFail?`<tr><td colspan="6">Radnici nisu učitani za ${D.rosterFail} firmi (greška API-ja), njihov deo nije uračunat</td></tr>`:"")+
       `<tr><td colspan="5">Tvoj rad u svojoj firmi (energija, procena, neprovereno)</td><td class="n">+${fmt(selfInc(),1)}</td></tr>`+
       `<tr><td colspan="5"><strong>Ukupno dnevno</strong></td><td class="n"><strong>${fmt(D.firmsTotal+radInc(),1)}</strong></td></tr>`;
     firmNote.textContent=`Cene sa marketa preuzete ${stamp} (proizvod po najboljoj kupovnoj ponudi, sirovina po najjeftinijoj prodajnoj). PP radnika i plate su iz API-ja (employee.getCompanyRoster, obračun igre; nije nezavisno proveren). Bonusi regiona, države i depozita se ne računaju (neprovereno posle updatea).`;
@@ -1761,9 +1762,10 @@ async function loadUser(name){
       let ro=null;if(KEY)try{ro=await api("employee.getCompanyRoster",{companyId:c._id},true)}catch(e){rosterFail++}
       const h=ro&&ro.hourly,emps=(ro&&ro.employees)||[];
       const wPP=h&&h.production!=null?24*h.production:null,wage=h&&h.wageCost!=null?24*((h.wageCost||0)+(h.managerCost||0)):null;
+      const staff=emps.map(e=>({name:e.name,age:e.age,pp:24*((e.estimate||{}).production||0),wage:24*(e.wage||0),bonus:(e.productionBonus||{}).total,retire:e.retireInDays,pot:e.potential,potMax:e.potentialMax,trainedToday:e.trainingsToday})).sort((a,b)=>b.pp-a.pp);
       const sp=emps.length?emps.reduce((t,e)=>t+((e.specializations||{})[it]||0),0)/emps.length:null;
       const mot=24*lvl,motorDay=mot*v,workGross=wPP!=null?wPP*v:0,net=motorDay+workGross-(wage||0);
-      firms.push({id:c._id,name:c.name,item:it,bonus:0,engine:lvl,mot,wPP,wage,n:h?emps.length:null,cap:h?h.cap:null,spec:sp,stor:c.production||0,storCap:200*(c.activeUpgradeLevels?.storage||0),full:!!c.isFull,vpp:v,motorDay,workGross,perDay:net,country:rg.country,dep:null});
+      firms.push({staff,id:c._id,name:c.name,item:it,bonus:0,engine:lvl,mot,wPP,wage,n:h?emps.length:null,cap:h?h.cap:null,spec:sp,stor:c.production||0,storCap:200*(c.activeUpgradeLevels?.storage||0),full:!!c.isFull,vpp:v,motorDay,workGross,perDay:net,country:rg.country,dep:null});
       engines+=motorDay;workNet+=workGross-(wage||0);wages+=wage||0}
     step("Učitavam aktivne bitke…");
     let act=[];try{let cur=null;for(let i=0;i<3;i++){const inp={isActive:true,limit:100};if(cur)inp.cursor=cur;const d=await api("battle.getBattles",inp);act=act.concat(d.items);cur=d.nextCursor;if(!cur)break}}catch(e){}
