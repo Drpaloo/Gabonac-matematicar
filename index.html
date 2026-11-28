@@ -864,7 +864,7 @@ function drawBurst(s,r){try{
   burstNote.textContent=`Sesija = pun health i hunger odjednom, pod pill-om (+60%), bez čekanja regeneracije. Dan = sesija plus ${fmt(r.h-rb.h)} udaraca iz regeneracije. Šteta po udarcu je prosek sa promašajima i kritovima. Saldo sesije ne računa firme ni rad.${wd?` Opremom koju nosiš: sesija ${fk(wb.dmg)}, dan ${fk(wd.dmg)}.`:""}`;
 }catch(e){burstNote.textContent="BURST DMG trenutno ne mogu da izračunam."}}
 function render(){fixAmmo();armShow();qShow();
-  const s=getState();bonusO.textContent=s.bonus+"%";
+  const s=getState();bonusO.textContent=BLOAD?"računam iz bitke…":s.bonus+"%";
   const G=D.myGear;mineNote.textContent=G&&G.weapon?`Za boju koju nosiš računa tvoju pravu opremu. Nosiš: ${WNAME[G.weapon.r]} (attack ${G.weapon.atk}, crit ${G.weapon.cc}%)`+(G.helmet?`, ${SETM[G.helmet.r]} set: `+SLOTS.map(sl=>G[sl]?SLN[sl].toLowerCase()+" "+G[sl].v:"").filter(Boolean).join(", "):""):"Ne vidim tvoju opremu.";
   try{localStorage.setItem("vk-state",JSON.stringify({...s,user:D.me.id}))}catch(e){}
   const r=calc(s);
@@ -1168,6 +1168,8 @@ async function saveImg(){
   try{await dl.save({filename:"warera-build.png",data:blob});repMsg.textContent="Slika je sačuvana."}
   catch(e){repMsg.textContent=e&&e.code==="declined"?"Nisi sačuvao sliku. Možeš i da držiš prst na slici ispod.":"Čuvanje ne radi ovde. Drži prst na slici ispod i izaberi Sačuvaj ili Podeli."}}
 const BT={b:null,side:"att"};
+// dok se bitka učitava, slajder još drži staru (sačuvanu) vrednost pa je ne prikazujemo kao bonus bitke
+let BLOAD=false;
 // baza i bunker: građanin dobija ceo bonus, saveznik pola, ostali ništa (WarEra vodič, potvrđeno u igri 10. 10.)
 function fortShare(c){const me=D.me||{};if(c===me.country)return 1;
   const al=me.alliance?(!me.alliance.suspended&&me.alliance.members.includes(c)):(me.allies||[]).includes(c);return al?0.5:0}
@@ -1240,7 +1242,7 @@ async function refreshPrices(){if(_rpBusy||document.hidden||!D.me||!D.me.id)retu
 setInterval(refreshPrices,5*60*1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshPrices()});
 // posle osvežavanja vrati bitku koju si poslednju izabrao, ako je još aktivna
 function restoreBattle(){let x=null;try{x=JSON.parse(localStorage.getItem("rb-battle"))}catch(e){}if(!x)return;
-  if(!(D.activeBattles||[]).some(y=>y.id===x.id))return;battleById(x.id).then(b=>{if(!b.active)return;pickBattle(b);if(x.side&&x.side!==BT.side){BT.side=x.side;sideSeg();autoChecks();applyChecks();setBountyFromBattle();render()}}).catch(()=>{})}
+  if(!(D.activeBattles||[]).some(y=>y.id===x.id))return;BLOAD=true;try{render()}catch(e){}battleById(x.id).then(b=>{if(!b.active){BLOAD=false;render();return}pickBattle(b);if(x.side&&x.side!==BT.side){BT.side=x.side;sideSeg();autoChecks();applyChecks();setBountyFromBattle();render()}}).catch(()=>{BLOAD=false;render()})}
 function bName(b){return`${b.att.n} protiv ${b.def.n}${b.region?" · "+b.region:""}`}
 function sideSeg(){const b=BT.b;side.innerHTML=b?["att","def"].map(k=>`<input type="radio" name="side" id="side-${k}" value="${k}" ${BT.side===k?"checked":""}><label for="side-${k}">${k==="att"?(b.type==="resistance"?"Otpor":"Napad"):"Odbrana"}: ${esc(b[k].n)}</label>`).join(""):""}
 // Kalkulator ovo menja da ugovore povuče uživo; ovde dolaze iz data.json
@@ -1254,16 +1256,16 @@ async function loadOrders(b){if(b._ordBy)return false;const me=D.me||{};b._ordBy
     (Array.isArray(L)?L:[]).filter(o=>o.isActive!==false).forEach(o=>{const v=PRI[o.priority];if(v==null)return;
       if(o.country&&o.country===me.country)b._ordBy[k].co=PRIC[o.priority];if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
   return true}
-function pickBattle(b,msg){BT.b=b;loadOrders(b).then(ok=>{if(ok&&BT.b===b){autoChecks();applyChecks();RECK="";render()}}).catch(()=>{});loadContracts(b).then(ch=>{if(ch&&BT.b===b){setBountyFromBattle();render()}}).catch(()=>{});const me=D.me||{};
+function pickBattle(b,msg){BLOAD=false;BT.b=b;loadOrders(b).then(ok=>{if(ok&&BT.b===b){autoChecks();applyChecks();RECK="";render()}}).catch(()=>{});loadContracts(b).then(ch=>{if(ch&&BT.b===b){setBountyFromBattle();render()}}).catch(()=>{});const me=D.me||{};
   BT.side=["att","def"].find(k=>b[k].co.includes(me.country)||b[k].mo.includes(me.mu))||["att","def"].find(k=>b[k].c===me.country||(me.allies||[]).includes(b[k].c))||"att";
   sideSeg();autoChecks();applyChecks();setBountyFromBattle();bInfo.textContent=msg||`${bName(b)}. Bonus je izračunat iz igre za tvoju stranu.`;bPick.value=b.id;render()}
 function battleList(){const me=D.me||{},L=(D.activeBattles||[]).filter(b=>["att","def"].some(k=>b[k].co.includes(me.country)||b[k].mo.includes(me.mu)));
   bPick.innerHTML=`<option value="">${L.length?`Ili izaberi bitku sa naredbom (${L.length})`:"Trenutno nema bitke sa naredbom tvoje države ili MU"}</option>`+L.map(b=>`<option value="${b.id}">${esc(bName(b))}</option>`).join("");
   if(!BT.b)bpHint.textContent=`Upiši samo ako bitka plaća ugovor ili bounty. Bez toga ostaje 0.`;}
 async function loadLink(){const m=bLink.value.match(/[a-f0-9]{24}/i);if(!m){bInfo.textContent="U linku ne vidim broj bitke. Kopiraj link iz adrese bitke u igri.";return}
-  bInfo.textContent="Učitavam bitku…";
+  bInfo.textContent="Učitavam bitku…";BLOAD=true;try{bonusO.textContent="računam iz bitke…"}catch(e){}
   try{const b=await battleById(m[0].toLowerCase());pickBattle(b,b.active?null:`${bName(b)}. Ova bitka je završena, ali bonusi su popunjeni.`)}
-  catch(e){BT.b=null;sideSeg();drawChecks(readChecks());bInfo.textContent="Ne mogu da učitam tu bitku. Proveri link ili pomeri bonus ručno."}}
+  catch(e){BLOAD=false;BT.b=null;sideSeg();drawChecks(readChecks());render();bInfo.textContent="Ne mogu da učitam tu bitku. Proveri link ili pomeri bonus ručno."}}
 // isto što i preporuka (i sa i bez pill-a), samo se odmah upiše u „Probaj svoj build“
 function findBest(){RECK="";const b=bestBuild(+bonus.value);if(!b)return;const x={...b.s};setState(x);APQ=x.qs1?{qs1:x.qs1,qs2:x.qs2}:null;render()}
 
@@ -1310,7 +1312,7 @@ document.querySelector(".controls").addEventListener("input",onCtl);
 if(!battleP.closest(".controls"))battleP.addEventListener("input",onCtl);
 bLoad.addEventListener("click",loadLink);
 bLink.addEventListener("keydown",e=>{if(e.key==="Enter")loadLink()});
-bPick.addEventListener("change",async()=>{if(!bPick.value)return;bInfo.textContent="Učitavam bitku…";try{pickBattle(await battleById(bPick.value))}catch(e){bInfo.textContent="Ne mogu da učitam tu bitku."}});
+bPick.addEventListener("change",async()=>{if(!bPick.value)return;bInfo.textContent="Učitavam bitku…";BLOAD=true;try{bonusO.textContent="računam iz bitke…"}catch(e){}try{pickBattle(await battleById(bPick.value))}catch(e){BLOAD=false;render();bInfo.textContent="Ne mogu da učitam tu bitku."}});
 // dugmad su gore, a rezultat se vidi u „Probaj svoj build“, pa ga otvaramo
 const openTry=()=>{const d=document.getElementById("weap").closest("details");if(d&&!d.open)d.open=true;if(d)setTimeout(()=>d.scrollIntoView({behavior:"smooth",block:"start"}),50)};
 reset.addEventListener("click",()=>{APQ=null;setState({...getState(),...(CUR||{})});render();openTry()});
@@ -1919,7 +1921,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="24b32aa13c";
+const VKV="03fe0f563e";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
