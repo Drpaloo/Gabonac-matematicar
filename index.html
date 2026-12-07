@@ -1178,9 +1178,9 @@ function fort(k,name,lvl,sd){const b=BT.b,f=b?fortShare(b[sd].c):1,n=b?b[sd].n:"
 function checkDefs(){const me=D.me||{},hq=me.hq||0,b=BT.b;
   // naredba države daje 30% (high), MU 15%; gameConfig još piše 10 (igra 27. 11.: Gabon high = 30)
   // bonus naredbe zavisi od prioriteta naredbe (high 15%, low 5%), čita se iz battleOrder.getByBattle; bez podatka 15%
-  const ob=b&&b._ordBy&&b._ordBy[BT.side]||{},oc=ob.co||30,om=ob.mo||15;
+  const ob=b&&b._ordBy&&b._ordBy[BT.side]||{},oc=ob.co||(b&&b.type==="resistance"?15:30),om=ob.mo||15;
   return[["pat","Patriot (biješ za svoju državu)",20],["co","Naredba tvoje države",oc],["mo","Naredba tvog MU",om],["hq",`MU štab nivo ${hq}`,hq*5],
-    fort("bunk","Bunker u regionu",b&&b.bunker,"def"),fort("base","Vojna baza u regionu napada",b&&b.base,"att"),(me.alliance?["ally",`Savez ${esc(me.alliance.name)} (${me.alliance.share}% razvoja sveta)`,me.alliance.bonus]:["ally","Saveznik tvoje države",10]),["pact",`Odbrambeni pakt sa ${b?esc(pactSd().n):"državom"} (biješ u njenu odbranu)`,b&&(me.pacts||{})[pactSd().c]||0],["res",`Otpor, ${b?esc(b.att.n):"zemlja"} ${b&&b.att.c===me.country?"(tvoja država)":"(saveznik)"}`,b&&b.att.c===me.country?RESB.cit:RESB.ally],["sworn",`Protiv zakletog neprijatelja tvoje države${(D.me||{}).countryName?" ("+D.me.countryName+")":""}`,10],["foreign","Strana nije tvoja država ni saveznik (State Army)",-5],["nolink","Region nije povezan sa prestonicom (važi za branioca)",-25],
+    fort("bunk","Bunker u regionu",b&&b.bunker,"def"),fort("base","Vojna baza u regionu napada",b&&b.base,"att"),(me.alliance?["ally",`Savez ${esc(me.alliance.name)} (${me.alliance.share}% razvoja sveta)`,(b&&b.type==="resistance"?Math.min(me.alliance.bonus,25):me.alliance.bonus)]:["ally","Saveznik tvoje države",10]),["pact",`Odbrambeni pakt sa ${b?esc(pactSd().n):"državom"} (biješ u njenu odbranu)`,b&&(me.pacts||{})[pactSd().c]||0],["res",`Otpor, ${b?esc(b.att.n):"zemlja"} ${b&&b.att.c===me.country?"(tvoja država)":"(saveznik)"}${b&&b.resFill!=null?`, traka otpora ${Math.round(b.resFill*100)}% (pravilo neprovereno)`:""}`,Math.floor((b&&b.att.c===me.country?RESB.cit:RESB.ally)*(b&&b.resFill!=null?b.resFill:1)*10)/10],["sworn",`Protiv zakletog neprijatelja tvoje države${(D.me||{}).countryName?" ("+D.me.countryName+")":""}`,10],["foreign","Strana nije tvoja država ni saveznik (State Army)",-5],["nolink","Region nije povezan sa prestonicom (važi za branioca)",-25],
     // gameConfig battle: occupyingYourRegionsMalusPercent −50, lostAttackingRegionMalusPercent −25 (oba se vide u tooltipu bonusa u igri)
     ["occ",`${b?b[BT.side].n:"Ova strana"} drži region tvoje države`,-50],["lost","Napadač je izgubio region iz kog napada",-25]]}
 // bonusi se ne štikliraju: računaju se sami iz bitke i prikazuju kao spisak
@@ -1251,10 +1251,12 @@ let loadContracts=async b=>{};
 const PRI={high:15,medium:10,low:5};
 // posle updatea naredba DRŽAVE daje duplo (potvrđeno u igri 27. 11.: high = 30%), naredba MU-a ostaje 15/10/5
 const PRIC={high:30,medium:20,low:10};
+// bitka otpora (igra 7. 12. 2026, Bugarska/S. Makedonija): naredba Gabona high = 15, ne 30; medium/low u otporu NEPROVERENO (uzeto 10/5)
+const PRICR={high:15,medium:10,low:5};
 async function loadOrders(b){if(b._ordBy)return false;const me=D.me||{};b._ordBy={att:{},def:{}};
   for(const[k,sd]of[["att","attacker"],["def","defender"]]){const L=await api("battleOrder.getByBattle",{battleId:b.id,side:sd},true).catch(()=>[]);
     (Array.isArray(L)?L:[]).filter(o=>o.isActive!==false).forEach(o=>{const v=PRI[o.priority];if(v==null)return;
-      if(o.country&&o.country===me.country)b._ordBy[k].co=PRIC[o.priority];if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
+      if(o.country&&o.country===me.country)b._ordBy[k].co=(b.type==="resistance"?PRICR:PRIC)[o.priority];if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
   return true}
 function pickBattle(b,msg){BLOAD=false;BT.b=b;loadOrders(b).then(ok=>{if(ok&&BT.b===b){autoChecks();applyChecks();RECK="";render()}}).catch(()=>{});loadContracts(b).then(ch=>{if(ch&&BT.b===b){setBountyFromBattle();render()}}).catch(()=>{});const me=D.me||{};
   BT.side=["att","def"].find(k=>b[k].co.includes(me.country)||b[k].mo.includes(me.mu))||["att","def"].find(k=>b[k].c===me.country||(me.allies||[]).includes(b[k].c))||"att";
@@ -1759,7 +1761,7 @@ async function battleById(id){
   try{r=await region(b.defender.region||b.attacker.region)}catch(e){}let ra={};if(b.attacker.region&&b.attacker.region!==b.defender.region)try{ra=await region(b.attacker.region)}catch(e){}let bch=null;if((ra.activeUpgradeLevels||{}).base)try{const u=await api("upgrade.getUpgradeByTypeAndEntity",{upgradeType:"base",regionId:b.attacker.region});bch=[u.lastUpgradeAt,u.lastDowngradeAt].filter(Boolean).sort().pop()||null}catch(e){}
   try{const o=await occBy();if(o&&D.me)D.me.occBy=o}catch(e){}
   const sd=k=>({c:b[k].country,n:CNAME[b[k].country]||(b.type==="resistance"&&k==="attacker"?"Pobunjenici":"?"),co:b[k].countryOrders||[],mo:b[k].muOrders||[],bounty:(b[k].moneyPool||0)>0?(b[k].moneyPer1kDamages||0):0});
-  return{id:b._id,_at:Date.now(),type:b.type,at:b.createdAt,active:b.isActive,region:r.name||"",bunker:(r.activeUpgradeLevels||{}).bunker||0,base:(ra.activeUpgradeLevels||{}).base||0,baseAt:bch,linked:r.isLinkedToCapital!==false,lostAtt:!!(ra.country&&ra.country!==b.attacker.country),big:!!b.isBigBattle,att:sd("attacker"),def:sd("defender")}}
+  return{id:b._id,_at:Date.now(),type:b.type,at:b.createdAt,active:b.isActive,region:r.name||"",bunker:(r.activeUpgradeLevels||{}).bunker||0,base:(ra.activeUpgradeLevels||{}).base||0,baseAt:bch,linked:r.isLinkedToCapital!==false,lostAtt:!!(ra.country&&ra.country!==b.attacker.country),big:!!b.isBigBattle,resFill:r.resistanceMax>0&&r.resistance>=0?r.resistance/r.resistanceMax:null,att:sd("attacker"),def:sd("defender")}}
 
 async function loadUser(name){
   err.textContent="";loadBtn.disabled=true;
@@ -1921,7 +1923,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="03fe0f563e";
+const VKV="7a1c4e90b2";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
