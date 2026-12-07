@@ -403,6 +403,7 @@ html.snake-live input[type=text],html.snake-live input[type=password],html.snake
         <select id="bPick" aria-label="Bitke sa naredbom"></select>
         <span class="hint" id="bInfo"></span>
         <div class="seg" id="side"></div>
+        <label class="hint">Tip tvog MU-a (menja naredbu države i savez; API ga ne daje): <select id="muType" aria-label="Tip MU-a"><option value="paramilitary">Paramilitary</option><option value="stateArmy">State Army</option></select></label>
         <div class="checks" id="bChecks"></div>
         <label for="ct" style="font-size:14px;margin-top:6px">Ugovor, coins na 1k štete (računa se prvi)</label>
         <input type="text" id="ct" inputmode="decimal" autocomplete="off" placeholder="0">
@@ -1178,9 +1179,9 @@ function fort(k,name,lvl,sd){const b=BT.b,f=b?fortShare(b[sd].c):1,n=b?b[sd].n:"
 function checkDefs(){const me=D.me||{},hq=me.hq||0,b=BT.b;
   // naredba države daje 30% (high), MU 15%; gameConfig još piše 10 (igra 27. 11.: Gabon high = 30)
   // bonus naredbe zavisi od prioriteta naredbe (high 15%, low 5%), čita se iz battleOrder.getByBattle; bez podatka 15%
-  const ob=b&&b._ordBy&&b._ordBy[BT.side]||{},oc=ob.co||(b&&b.type==="resistance"?15:30),om=ob.mo||15;
+  const ob=b&&b._ordBy&&b._ordBy[BT.side]||{},oc=ob.co||15*MUT[muT()].co,om=ob.mo||15;
   return[["pat","Patriot (biješ za svoju državu)",20],["co","Naredba tvoje države",oc],["mo","Naredba tvog MU",om],["hq",`MU štab nivo ${hq}`,hq*5],
-    fort("bunk","Bunker u regionu",b&&b.bunker,"def"),fort("base","Vojna baza u regionu napada",b&&b.base,"att"),(me.alliance?["ally",`Savez ${esc(me.alliance.name)} (${me.alliance.share}% razvoja sveta)`,(b&&b.type==="resistance"?Math.min(me.alliance.bonus,25):me.alliance.bonus)]:["ally","Saveznik tvoje države",10]),["pact",`Odbrambeni pakt sa ${b?esc(pactSd().n):"državom"} (biješ u njenu odbranu)`,b&&(me.pacts||{})[pactSd().c]||0],["res",`Otpor, ${b?esc(b.att.n):"zemlja"} ${b&&b.att.c===me.country?"(tvoja država)":"(saveznik)"}${b&&b.resFill!=null?`, traka otpora ${Math.round(b.resFill*100)}% (pravilo neprovereno)`:""}`,Math.floor((b&&b.att.c===me.country?RESB.cit:RESB.ally)*(b&&b.resFill!=null?b.resFill:1)*10)/10],["sworn",`Protiv zakletog neprijatelja tvoje države${(D.me||{}).countryName?" ("+D.me.countryName+")":""}`,10],["foreign","Strana nije tvoja država ni saveznik (State Army)",-5],["nolink","Region nije povezan sa prestonicom (važi za branioca)",-25],
+    fort("bunk","Bunker u regionu",b&&b.bunker,"def"),fort("base","Vojna baza u regionu napada",b&&b.base,"att"),(me.alliance?["ally",`Savez ${esc(me.alliance.name)} (${me.alliance.share}% razvoja sveta)`,me.alliance.bonus-5+MUT[muT()].ally]:["ally","Saveznik tvoje države",10]),["pact",`Odbrambeni pakt sa ${b?esc(pactSd().n):"državom"} (biješ u njenu odbranu)`,b&&(me.pacts||{})[pactSd().c]||0],["res",`Otpor, ${b?esc(b.att.n):"zemlja"} ${b&&b.att.c===me.country?"(tvoja država)":"(saveznik)"}${b&&b.resFill!=null?`, traka otpora ${Math.round(b.resFill*100)}% (pravilo neprovereno)`:""}`,Math.floor((b&&b.att.c===me.country?RESB.cit:RESB.ally)*(b&&b.resFill!=null?b.resFill:1)*10)/10],["sworn",`Protiv zakletog neprijatelja tvoje države${(D.me||{}).countryName?" ("+D.me.countryName+")":""}`,10],["foreign","Strana nije tvoja država ni saveznik (State Army)",MUT[muT()].foreign],["nolink","Region nije povezan sa prestonicom (važi za branioca)",-25],
     // gameConfig battle: occupyingYourRegionsMalusPercent −50, lostAttackingRegionMalusPercent −25 (oba se vide u tooltipu bonusa u igri)
     ["occ",`${b?b[BT.side].n:"Ova strana"} drži region tvoje države`,-50],["lost","Napadač je izgubio region iz kog napada",-25]]}
 // bonusi se ne štikliraju: računaju se sami iz bitke i prikazuju kao spisak
@@ -1251,12 +1252,13 @@ let loadContracts=async b=>{};
 const PRI={high:15,medium:10,low:5};
 // posle updatea naredba DRŽAVE daje duplo (potvrđeno u igri 27. 11.: high = 30%), naredba MU-a ostaje 15/10/5
 const PRIC={high:30,medium:20,low:10};
-// bitka otpora (igra 7. 12. 2026, Bugarska/S. Makedonija): naredba Gabona high = 15, ne 30; medium/low u otporu NEPROVERENO (uzeto 10/5)
-const PRICR={high:15,medium:10,low:5};
+// tip MU-a (war-era.vercel.app, kod: gie, 7. 12. 2026): State Army duplira naredbu države, +5 savez, +5 patriot, −5 za tuđu stranu; Paramilitary ništa od toga (igra 7. 12.: naredba 15, savez 25). Private Mercenary nije podržan.
+const MUT={paramilitary:{co:1,ally:0,foreign:0},stateArmy:{co:2,ally:5,foreign:-5}};
+function muT(){let t="paramilitary";try{t=localStorage.getItem("vk-mutype")||t}catch(e){}return MUT[t]?t:"paramilitary"}
 async function loadOrders(b){if(b._ordBy)return false;const me=D.me||{};b._ordBy={att:{},def:{}};
   for(const[k,sd]of[["att","attacker"],["def","defender"]]){const L=await api("battleOrder.getByBattle",{battleId:b.id,side:sd},true).catch(()=>[]);
     (Array.isArray(L)?L:[]).filter(o=>o.isActive!==false).forEach(o=>{const v=PRI[o.priority];if(v==null)return;
-      if(o.country&&o.country===me.country)b._ordBy[k].co=(b.type==="resistance"?PRICR:PRIC)[o.priority];if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
+      if(o.country&&o.country===me.country)b._ordBy[k].co=PRIC[o.priority]*MUT[muT()].co/2;if(o.mu&&o.mu===me.mu)b._ordBy[k].mo=v})}
   return true}
 function pickBattle(b,msg){BLOAD=false;BT.b=b;loadOrders(b).then(ok=>{if(ok&&BT.b===b){autoChecks();applyChecks();RECK="";render()}}).catch(()=>{});loadContracts(b).then(ch=>{if(ch&&BT.b===b){setBountyFromBattle();render()}}).catch(()=>{});const me=D.me||{};
   BT.side=["att","def"].find(k=>b[k].co.includes(me.country)||b[k].mo.includes(me.mu))||["att","def"].find(k=>b[k].c===me.country||(me.allies||[]).includes(b[k].c))||"att";
@@ -1305,6 +1307,7 @@ function onCtl(e){const t=e.target;
   if(t.id&&t.id.startsWith("ck-"))applyChecks();
   if(t.id==="bp"||t.id==="ct"||t.id==="ctCap")bpCheck();
   if(t.name==="weap"||(t.name||"").startsWith("ar-"))APQ=null;
+  if(t.id==="muType"){try{localStorage.setItem("vk-mutype",t.value)}catch(e){}autoChecks();applyChecks();render();return}
   if(t.name==="side"){BT.side=t.value;autoChecks();applyChecks();setBountyFromBattle()}
   if(t.id==="bLink"||t.id==="bPick")return;
   try{localStorage.setItem("vk-checks",JSON.stringify(readChecks()))}catch(x){}
@@ -1855,7 +1858,7 @@ async function loadUser(name){
     if(!(saved&&saved.user===user._id&&saved.weap2))saved={...REC,...(CUR||{})};
     setState(saved);bp.value=0;ct.value="";ctCap.value="";
     let sc=null;try{sc=JSON.parse(localStorage.getItem("vk-checks"))}catch(e){}
-    drawChecks(sc||{pat:true,hq:me.hq>0});applyChecks();
+    muType.value=muT();drawChecks(sc||{pat:true,hq:me.hq>0});applyChecks();
     RECK="";app.hidden=false;topBtns.hidden=false;login.hidden=true;swUser.hidden=false;
     setLive();battleList();tables();render();
     restoreBattle();
@@ -1923,7 +1926,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="7a1c4e90b2";
+const VKV="b3d90e51a7";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
