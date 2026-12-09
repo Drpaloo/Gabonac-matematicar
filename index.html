@@ -41,7 +41,7 @@ h2{font-size:22px} h3{font-size:16px}
 .live{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
 .live.off::before{background:var(--muted)}
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px}.calc>.panel{min-width:0}
 @media (max-width:760px){.calc{grid-template-columns:1fr}}
 .controls{display:grid;gap:16px;align-content:start}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
@@ -92,7 +92,7 @@ table.t th.n{text-align:right}
 .arow .seg .ico{margin:0}
 .arow .seg label i,.arow .seg button i{width:15px;height:15px;margin:0;border-radius:50%;display:block}
 .arow.all .al{font-weight:600}
-.qrow{display:flex;align-items:center;gap:8px;margin:-2px 0 4px;flex-wrap:wrap}.qrow .ql{flex:0 0 78px;font-size:11px;color:#9aa4b8}.qrow .seg{flex:0 0 auto;gap:4px;flex-wrap:nowrap}.qrow .seg button{padding:3px 10px;height:26px;font-size:12px;border-radius:7px}.qrow .seg button[hidden]{display:none}.qrow .qv{flex:1 1 140px;font-size:11px;color:#9aa4b8;line-height:1.25}
+.qrow{display:flex;align-items:center;gap:8px;margin:-2px 0 4px;flex-wrap:wrap}.qrow .ql{flex:0 0 78px;font-size:11px;color:#9aa4b8}.qrow .seg{flex:0 0 auto;gap:4px;flex-wrap:nowrap}.qrow .seg button{padding:3px 10px;height:26px;font-size:12px;border-radius:7px}.qrow .seg button:disabled{opacity:.4;cursor:not-allowed}.qrow .qv{flex:1 1 140px;font-size:11px;color:#9aa4b8;line-height:1.25}
 .seg button{border:1px solid var(--line);background:var(--bg);color:inherit;font:inherit;cursor:pointer}
 .seg button.on{border-color:var(--brass);background:var(--brass-soft)}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}.q4{color:var(--q4)}.q5{color:var(--q5)}
@@ -498,7 +498,7 @@ details.panel>summary:has(.bsum)>span:first-child{white-space:nowrap}details.pan
   <section class="calc">
     <div class="panel controls" aria-label="Podešavanja">
       <fieldset><legend>Oružje (boja)</legend><div class="seg" id="weap"></div><div class="qrow" id="qrow-weapon"></div></fieldset>
-      <fieldset><legend>Set: boja svakog dela</legend><div class="armset" id="armset"></div><p class="hint" id="qHint" style="margin:6px 0 0">Min / Avg / Max je kvalitet komada u izabranoj boji: donja granica, sredina i gornja granica raspona stata iz game configa. Menja i stat i cenu (cena je napisana u svakom redu). „Moj“ se vidi samo za boju koju nosiš i računa tvoj pravi komad; Min / Avg / Max tada računa komad tog kvaliteta, npr. za zamenu.</p></fieldset>
+      <fieldset><legend>Set: boja svakog dela</legend><div class="armset" id="armset"></div><p class="hint" id="qHint" style="margin:6px 0 0">Min / Avg / Max je kvalitet komada u izabranoj boji: donja granica, sredina i gornja granica raspona stata iz game configa. Menja i stat i cenu (cena je napisana u svakom redu). „Moj“ je aktivan samo za boju koju nosiš i računa tvoj pravi komad; Min / Avg / Max tada računa komad tog kvaliteta, npr. za zamenu.</p></fieldset>
       <input type="checkbox" id="mine" checked hidden><p class="hint" id="mineNote" style="margin:0"></p>
       <fieldset><legend>Municija</legend><div class="seg" id="ammo"></div></fieldset>
       <fieldset><legend>Hrana</legend><div class="seg" id="food"></div></fieldset>
@@ -693,10 +693,10 @@ function qRange(sl,r){return sl==="weapon"?WR[r][0]:SLOTR[sl][r]}
 function qShow(){
   const a=armRead(),w=document.querySelector("input[name=weap]:checked"),G=D.myGear||{};
   const worn=(sl,r)=>!!(G[sl]&&r!=null&&G[sl].r===r);
-  // dugme "Moj" postoji samo kad nosiš komad izabrane boje; bez njega je Avg podrazumevan
+  // dugme "Moj" je aktivno samo kad nosiš komad izabrane boje (inače je zasivljeno); bez njega je Avg podrazumevan
   const mk=(id,label,sel,hasOwn)=>{const e=document.getElementById(id);if(!e)return null;
     if(!e.firstChild)e.innerHTML=`<span class="ql">${label}</span><div class="seg">${QBTN.map(([v,n])=>`<button type="button" data-q="${v}">${n}</button>`).join("")}</div><span class="qv"></span>`;
-    e.querySelectorAll("button").forEach(b=>{const own=b.dataset.q==="null";b.hidden=own&&!hasOwn;
+    e.querySelectorAll("button").forEach(b=>{const own=b.dataset.q==="null";b.hidden=false;b.disabled=own&&!hasOwn;b.title=own&&!hasOwn?"Ne nosiš komad ove boje, pa nema „Moj“ komada":"";
       b.classList.toggle("on",sel!=null?+b.dataset.q===sel&&!own:own?hasOwn:(!hasOwn&&b.dataset.q==="50"))});return e.querySelector(".qv")};
   const note=(sl,r)=>{if(r==null)return"";const rg=qRange(sl,r),code=sl==="weapon"?WCODE[r]:sl+(r+1),g=G[sl],forced=QSEL[sl]!=null;
     const q=APQ?APQ.qs1[sl]:(QSEL[sl]==null?.5:QSEL[sl]/100);
