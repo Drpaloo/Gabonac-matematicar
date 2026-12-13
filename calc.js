@@ -159,16 +159,18 @@ const SKV=["attack","precision","cc","cd","armor","dodge","health","loot","hunge
 let SKL=null,SKOFF={};
 // Mastery nivoi po skilu (dodatni nivoi preko običnih; Drpalo, igra, 6. 12. 2026: Mastery poen dodaje jedan nivo i može iznad 10)
 let MAST={};
+// Mastery nivoi koje si već potrošio u igri, po skilu (API user.getUserById → skills.<skil>.mastery); vrednosti iz profila ih već sadrže
+let MAPI={};
 const SKK=Object.keys(SKD),skLv=k=>SKL&&SKL[k]!=null?SKL[k]:Math.round((BASE[k]-SKD[k][1])/SKD[k][2]),skVal=(k,l)=>SKD[k][1]+(l+(MAST[k]||0))*SKD[k][2]+(SKOFF[k]||0),skCost=l=>l*(l+1)/2;
 // ---- Plan: isplati li se pomeriti eko skil za nivo gore ili dole ----
 // po nivou (API gameConfig.skills, 25-26.11.2026): companies +1 firma (2+n), energy 100+10n, production 30+3n (PP po radu), management 1+n (stat; +2% učinka radnika po poenu stata). Entrepreneurship više ne postoji.
 const ECOD={companies:["Companies limit",1],production:["Production",3],management:["Management",1]};
 const ecoVal=(k,l0,M=MAST)=>{const l=l0+(M[k]||0);return({companies:2+l,production:30+3*l,management:1+l,energy:100+10*l})[k]};
 // promena prihoda od eko skilova: E1 = nivoi koje si namestio, LV = nivoi iz profila (API), firms = firme sa dnevnim prihodom.
-// Osnova (LV) se računa BEZ Mastery nivoa (ecoVal sa praznim M), jer je Mastery već potrošen u nivoima iz profila; novi raspored (E1) uračunava Mastery iz MAST.
+// Osnova (LV) se računa sa Mastery nivoima iz profila (M0, podrazumevano MAPI), a novi raspored (E1) sa Mastery iz MAST.
 // Ranije su oba računata sa istim MAST pa se Mastery na Companies/Production/Management/Energy potirao (ispravka 13. 12. 2026).
-function ecoPromena(E1,LV,firms){
-  const f=[...(firms||[])].sort((a,b)=>(a.perDay||0)-(b.perDay||0)),avgF=f.length?f.reduce((t,x)=>t+(x.perDay||0),0)/f.length:0,N={};
+function ecoPromena(E1,LV,firms,M0=MAPI){
+  const f=[...(firms||[])].sort((a,b)=>(a.perDay||0)-(b.perDay||0)),avgF=f.length?f.reduce((t,x)=>t+(x.perDay||0),0)/f.length:0,N=M0;
   const lim=ecoVal("companies",E1.companies||0),lim0=ecoVal("companies",LV.companies||0,N),n=f.length;let dT=0;
   if(lim<n)dT-=f.slice(0,n-lim).reduce((t,x)=>t+(x.perDay||0),0);else if(lim>lim0)dT+=avgF*(lim-Math.max(n,lim0));
   // management: +2% učinka radnika po nivou (zvanično v0.27, API productionBonus); plata se računa na osnovni učinak pa se ne menja. Procena, neprovereno za zbir bonusa.
