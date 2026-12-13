@@ -637,7 +637,7 @@ details.panel>summary:has(.bsum)>span:first-child{white-space:nowrap}details.pan
   </div>
 </div>
 
-<script src="calc.js?v=6"></script>
+<script src="calc.js?v=7"></script>
 <script>
 
 function seg(id,opts){document.getElementById(id).innerHTML=Object.entries(opts).map(([k,v])=>`<input type="radio" name="${id}" id="${id}-${k}" value="${k}"><label for="${id}-${k}">${v}</label>`).join("")}
@@ -1249,13 +1249,7 @@ document.querySelectorAll(".wrap .hint, .wrap .foot").forEach(h=>{if(KEEPH.has(h
 let SKM=null,ECM=null,MM={},SKTOUCH=0; // SKTOUCH: raste na svaku tvoju izmenu skilova, da završen predlog ne pregazi ono što si u međuvremenu menjao
 // eko nivoi menjaju prihod: firme (Companies), radnici (Management) i lični rad (Preduzetništvo, Eko proizvodnja)
 function withEco(E1,fn){const SK=D.econ&&D.econ.sk,LV=SK&&SK.lv;if(!LV||!E1)return fn();
-  const firms=[...(D.firms||[])].sort((a,b)=>(a.perDay||0)-(b.perDay||0)),avgF=firms.length?firms.reduce((t,f)=>t+(f.perDay||0),0)/firms.length:0;
-  const lim=ecoVal("companies",E1.companies||0),n=firms.length;let dT=0;
-  if(lim<n)dT-=firms.slice(0,n-lim).reduce((t,f)=>t+(f.perDay||0),0);else if((E1.companies||0)>(LV.companies||0))dT+=avgF*(lim-Math.max(n,ecoVal("companies",LV.companies||0)));
-  // management: +2% učinka radnika po nivou (zvanično v0.27, API productionBonus); plata se računa na osnovni učinak pa se ne menja. Procena, neprovereno za zbir bonusa.
-  dT+=firms.reduce((t,f)=>t+(f.workGross||0),0)*0.02*((E1.management||0)-(LV.management||0));
-  const sm=ecoVal("energy",E1.energy!=null?E1.energy:(LV.energy||0))/ecoVal("energy",LV.energy||0)*ecoVal("production",E1.production||0)/ecoVal("production",LV.production||0);
-  const jm=(E1.energy!=null&&LV.energy!=null?ecoVal("energy",E1.energy)/ecoVal("energy",LV.energy):1)*ecoVal("production",E1.production||0)/ecoVal("production",LV.production||0);
+  const{dT,sm,jm}=ecoPromena(E1,LV,D.firms);
   const T0=D.firmsTotal;D.firmsTotal=T0+dT;SELFM=sm;JOBM=jm;RECK="";try{return fn()}finally{D.firmsTotal=T0;SELFM=1;JOBM=1;RECK=""}}
 // ukupno poena = 4 po nivou (provereno na 151/151 igrača sa rang liste, 10.10.2026; nije u gameConfig), planirani nivo ne ide ispod sadašnjeg ni preko 50
 function skTarget(){const now=Math.max(1,(D.plan||{}).lvl||1),v=parseInt(String(skLvl.value).trim(),10);return{now,T:isFinite(v)?Math.max(now,Math.min(MAST_MAX,v)):now}}
@@ -1742,7 +1736,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="7be41d90a3";
+const VKV="3c9a15e7d2";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
