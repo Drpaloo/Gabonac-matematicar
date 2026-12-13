@@ -38,9 +38,9 @@ test("burst nema dnevnih prihoda", () => { // zaključano 30. 11. 2026, nije nez
   assert.equal(r.out.pill, 41.9); // rezervna cena ask_cocain, zaključano 30. 11. 2026, nije nezavisno provereno
 });
 
-test("karakterizacija", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("karakterizacija", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = ctxBezDnevnih();
   const r = izracunaj(ctx, `calc(${S})`);
   const f = (x) => +x.toFixed(6);
-  assert.deepEqual({ dmg: f(r.dmg), I: f(r.I), O: f(r.O), net: f(r.net) }, { dmg: 179497.894316, I: 109.450934, O: 214.927975, net: -105.477041 });
+  assert.deepEqual({ dmg: f(r.dmg), I: f(r.I), O: f(r.O), net: f(r.net) }, { dmg: 178827.291971, I: 109.100398, O: 214.433091, net: -105.332693 });
 });
