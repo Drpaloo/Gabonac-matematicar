@@ -1214,6 +1214,7 @@ skRun.addEventListener("click",async()=>{
     for(const k of[...SKK,...(LV?ECK:[])]){const n=MN[k]||0,c=masteryBonusCost(n+1);if(mSp+c>mTot)continue;
       const ng=minGain(exact(L,{...MN,[k]:n+1}),d0x);await yld();const r=(ng-mg)/c;if(ng>mg+0.0005&&(!bk||r>bk.r))bk={k,c,ng,r}}
     if(!bk)break;MN[bk.k]=(MN[bk.k]||0)+1;mSp+=bk.c;mg=bk.ng}
+  SKMAST=Object.keys(MN).length?{M:{...MN},hyp}:null;
   const cur=exact(L,MN),g=minGain(hyp?exact(L,{}):cur,d0x),same=ALL.every(k=>L[k]===L0[k])&&(hyp||!Object.keys(MN).length);
   tSk.dataset.done=1;
   {const ec=LV?ECK.reduce((t,k)=>t+skCost(L[k]),0):ecoPts(),en=LV?ECK.filter(k=>L[k]!==L0[k]).map(k=>`${skName(k)} ${L0[k]}→${L[k]}`).join(", "):"";
@@ -1286,7 +1287,7 @@ function skManual(){const L0=Object.fromEntries(SKK.map(k=>[k,skLv(k)])),free=D.
   skMastNote.textContent=mShow?"Mastery poen dodaje +1 nivo na skil preko običnih; rasporedi ga ispod skila, ljubičasti red „Mastery“. Cena Mastery nivoa po skilu: 1, 2, 4, 8 poena. NEPROVERENO: cena iznad 8 i gornja granica nisu potvrđene u igri.":"Upiši koliko slobodnih Mastery poena imaš u igri (Skills ekran, „mastery poeni X / Y“) u polje „Mastery poeni“ iznad, pa se ispod svakog skila pojavi red „Mastery“.";
   mastPick(T,lvNow,EK);
   // kartice poštuju „Najmanji plus dnevno”, isto kao „Predloži najbolje”
-  const nm0=NETMIN;NETMIN=plNum(skMin,20);let cur,neu;const B=+bonus.value;try{cur=bestBuild(B);neu=withMast(MM,()=>withEco(ECM,()=>withSk(SKM,()=>bestBuild(B))))}finally{NETMIN=nm0}
+  const nm0=NETMIN,md0=MODE;NETMIN=plNum(skMin,20);skRezim();RECK="";let cur,neu;const B=+bonus.value;try{cur=bestBuild(B);neu=withMast(MM,()=>withEco(ECM,()=>withSk(SKM,()=>bestBuild(B))))}finally{NETMIN=nm0;MODE=md0;RECK=""} // kartice Sad/Novi uvek kao Sustain, režim opreme (Farm/Push) ih ne menja
   const my=withMast(MM,()=>withEco(ECM,()=>withSk(SKM,()=>calc(getState())))),my0=calc(getState());
   skCurD.textContent=cur?fk(cur.r.dmg):"–";skCurN.textContent=cur?`saldo ${sg(cur.r.net)} na dan`:"nijedan build ne daje toliki plus";
   skNewD.textContent=neu?fk(neu.r.dmg):"–";skNewN.textContent=neu?`saldo ${sg(neu.r.net)} na dan${cur&&cur.r.dmg?` · ${sg((neu.r.dmg/cur.r.dmg-1)*100)}% štete`:""}`:"nijedan build ne daje toliki plus";
@@ -1339,7 +1340,7 @@ function metaFor(lv,budget){let m=META[0][1];for(const[l,x]of META)if(lv>=l-2)m=
 function ecoPts(){const cur=Object.fromEntries(SKK.map(k=>[k,skLv(k)]));return Math.max(0,(D.spentPts??0)-skCostL(cur))}
 function planEval(L,o){const old={...BASE};SKK.forEach(k=>BASE[k]=skVal(k,L[k]));BASE.rank=o.rank;RECK="";
   try{const b=bestBuild(o.bonus,o.bp);return b?{dmg:b.r.dmg,net:b.r.net,s:b.s,r:b.r}:{dmg:0,net:0}}finally{Object.assign(BASE,old);RECK=""}}
-let SKPLAN=null;
+let SKPLAN=null,SKMAST=null; // SKMAST: gde Mastery poeni idu po poslednjem „Predloži najbolje“ ({M, hyp}); hyp = poeni nisu upisani, pa je to predlog za 1 poen
 function planFill(){plInNote.textContent=SKPLAN?"Računa za raspored koji je našlo dugme gore, sa bonusom i bountyjem iz izabrane bitke i tvojim prosečnim XP-om dnevno.":"Računa za tvoje sadašnje skilove. Kad pustiš „Izračunaj najbolji raspored”, ovo se samo preračuna za predlog."}
 const plNum=(el,d)=>{const v=parseFloat(String(el.value).trim().replace(",","."));return isFinite(v)&&v>=0?v:d};
 plRun.addEventListener("click",async()=>{
@@ -1349,7 +1350,7 @@ plRun.addEventListener("click",async()=>{
   const L=SKPLAN?{...SKPLAN.L}:{...C0},budget=Math.max(skCostL(L),tot0-eco),lvBase=P.xp!=null?P.xp:xpAt(lv);
   const ecoTxt=SKPLAN&&SKPLAN.ecoNote?` Eko skilovi po predlogu iz Skilova: ${SKPLAN.ecoNote}.`:` Ekonomski skilovi (${eco} poena) ostaju isti.`;
   NETMIN=plNum(skMin,20);skRezim();plRun.disabled=true;plOut.hidden=true;plSum.textContent="Računam…";
-  const pe=(T,o)=>withEco(SKPLAN&&SKPLAN.E,()=>planEval(T,o));
+  const MP=SKMAST?SKMAST.M:{},pe=(T,o)=>withMast(MP,()=>withEco(SKPLAN&&SKPLAN.E,()=>planEval(T,o)));
   try{const cur=pe(L,o);await yld();
     // 7 dana: XP raste, svaki novi nivo daje 4 poena; poen ide tamo gde najviše diže štetu po potrošenom poenu
     let W={...L},free=budget-skCostL(W),xp=lvBase,lvP=lv,c=cur;const rows=[],order=[];
@@ -1361,10 +1362,11 @@ plRun.addEventListener("click",async()=>{
       rows.push({d,lv:lvP,add,free,dmg:c.dmg,net:c.net})}
     plOut.hidden=false;
     const L0=Object.fromEntries(SKK.map(k=>[k,skLv(k)])),same=lv===P.lvl&&SKK.every(k=>L[k]===L0[k]),s=cur.s||{};
-    plSum.innerHTML=cur.s?"":`<strong>Nijedan build ne ostaje u plusu</strong> sa ovim prihodom. Probaj manji nivo opreme ili više prihoda.`;
+    const mk=Object.keys(MP),mTxt=mk.length?`<strong>Mastery:</strong> ${mk.map(k=>`${esc(skName(k))} +${MP[k]}`).join(", ")}${SKMAST.hyp?" (predlog za 1 poen; upiši koliko imaš u polje „Mastery poeni”)":""}. `:"<strong>Mastery:</strong> klikni „Predloži najbolje” gore da vidiš gde ide Mastery poen. ";
+    plSum.innerHTML=mTxt+(cur.s?"":`<strong>Nijedan build ne ostaje u plusu</strong> sa ovim prihodom. Probaj manji nivo opreme ili više prihoda.`);
     const cmp=lv===P.lvl;
     tPlSk.innerHTML=`<tr><th>Skil</th>${cmp?'<th class="n">Sad</th>':""}<th class="n">Plan</th><th class="n">Vrednost</th></tr>`+
-      SKK.map(k=>`<tr${cmp&&L[k]!==L0[k]?' class="cur"':""}><td>${SKD[k][3]}</td>${cmp?`<td class="n">${L0[k]}</td>`:""}<td class="n">${L[k]}</td><td class="n">${skVal(k,L[k])}</td></tr>`).join("")+
+      SKK.map(k=>`<tr${cmp&&L[k]!==L0[k]?' class="cur"':""}><td>${SKD[k][3]}</td>${cmp?`<td class="n">${L0[k]}</td>`:""}<td class="n">${L[k]}${MP[k]?` + Mastery ${MP[k]}`:""}</td><td class="n">${withMast(MP,()=>skVal(k,L[k]))}</td></tr>`).join("")+
       `<tr><td>Poeni</td>${cmp?`<td class="n">${skCostL(L0)}</td>`:""}<td class="n">${skCostL(L)} od ${budget}</td><td></td></tr>`;
     const nr=P.lastReset?new Date(Date.parse(P.lastReset)+7*864e5):null,canNow=!nr||nr<=new Date();
     plReset.textContent=!cmp?`Ekonomski skilovi (${eco} poena) ostaju kao kod tebe, zato je za borbu ${budget} poena.`
@@ -1652,7 +1654,7 @@ async function loadUser(name){
     D.econ.sk.enR=(sk.energy||{}).hourlyBarRegen||0;D.econ.sk.lv.energy=(sk.energy||{}).level||0;
     D.econ.jobW=0;D.econ.jobNote="isključeno: tržište rada nije proveravano posle updatea";
     tEcF.innerHTML="";ecSum.textContent="";
-    SKPLAN=null;plOut.hidden=true;plSum.textContent="";planFill();
+    SKPLAN=null;SKMAST=null;plOut.hidden=true;plSum.textContent="";planFill();
     if(KEY){
       step("Učitavam cene opreme…");
       try{
@@ -1737,7 +1739,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="d52b8f13a7";
+const VKV="8d3f61a0c5";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
