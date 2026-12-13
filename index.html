@@ -1221,7 +1221,7 @@ skRun.addEventListener("click",async()=>{
     SKPLAN=same||g<1.005?null:{L:Object.fromEntries(SKK.map(k=>[k,L[k]])),eco:ec,ecoNote:en};if(SKPLAN&&LV){SKPLAN.E=Object.fromEntries(ECK.map(k=>[k,L[k]]))}}
   const touched=SKTOUCH!==touch0;
   if(!same&&g>=1.005&&!touched){MM=hyp?{...MAPI}:{...MN};SKM=Object.fromEntries(SKK.map(k=>[k,L[k]]));if(LV)ECM={...LV,...Object.fromEntries(ECK.map(k=>[k,L[k]]))};skLvl.value="";skManual()}
-  const row=k=>`<tr${L[k]!==L0[k]?' class="cur"':""}><td>${skName(k)}</td><td class="n">${L0[k]}</td><td class="n">${L[k]}${L[k]!==L0[k]?` (${L[k]>L0[k]?"+":""}${L[k]-L0[k]})`:""}</td><td class="n">${skV(k,L0[k])} → ${withMast(MN,()=>skV(k,L[k]))}${MN[k]?` (Mastery +${MN[k]})`:""}</td></tr>`;
+  const row=k=>`<tr${L[k]!==L0[k]?' class="cur"':""}><td>${skName(k)}</td><td class="n">${L0[k]}</td><td class="n">${L[k]}${L[k]!==L0[k]?` (${L[k]>L0[k]?"+":""}${L[k]-L0[k]})`:""}</td><td class="n">${skV(k,L0[k])} → ${withMast(hyp?MAPI:MN,()=>skV(k,L[k]))}${(hyp?MAPI:MN)[k]?` (Mastery +${(hyp?MAPI:MN)[k]})`:""}${hyp&&ADD[k]?" ← sledeći Mastery poen":""}</td></tr>`; // hyp: u vrednosti samo Mastery koji imaš, predlog je posebna oznaka
   tSk.innerHTML=`<tr><th>Skil</th><th class="n">Sad</th><th class="n">Predlog</th><th class="n">Vrednost</th></tr>`+SKV.map(row).join("")+
     (LV?`<tr><th colspan="4">Ekonomski skilovi</th></tr>`+EKV.filter(k=>ALL.includes(k)).map(row).join(""):"")+
     `<tr><td>Poeni</td><td class="n">${cost(L0)}</td><td class="n">${cost(L)} od ${budget}</td><td></td></tr>`+
@@ -1350,7 +1350,7 @@ plRun.addEventListener("click",async()=>{
   const L=SKPLAN?{...SKPLAN.L}:{...C0},budget=Math.max(skCostL(L),tot0-eco),lvBase=P.xp!=null?P.xp:xpAt(lv);
   const ecoTxt=SKPLAN&&SKPLAN.ecoNote?` Eko skilovi po predlogu iz Skilova: ${SKPLAN.ecoNote}.`:` Ekonomski skilovi (${eco} poena) ostaju isti.`;
   NETMIN=plNum(skMin,20);skRezim();plRun.disabled=true;plOut.hidden=true;plSum.textContent="Računam…";
-  const MP=SKMAST?SKMAST.M:MAPI,pe=(T,o)=>withMast(MP,()=>withEco(SKPLAN&&SKPLAN.E,()=>planEval(T,o)));
+  const MP=SKMAST&&!SKMAST.hyp?SKMAST.M:MAPI,NX=SKMAST&&SKMAST.hyp?SKMAST.add:{},pe=(T,o)=>withMast(MP,()=>withEco(SKPLAN&&SKPLAN.E,()=>planEval(T,o)));
   try{const cur=pe(L,o);await yld();
     // 7 dana: XP raste, svaki novi nivo daje 4 poena; poen ide tamo gde najviše diže štetu po potrošenom poenu
     let W={...L},free=budget-skCostL(W),xp=lvBase,lvP=lv,c=cur;const rows=[],order=[];
@@ -1366,7 +1366,7 @@ plRun.addEventListener("click",async()=>{
     plSum.innerHTML=mTxt+(cur.s?"":`<strong>Nijedan build ne ostaje u plusu</strong> sa ovim prihodom. Probaj manji nivo opreme ili više prihoda.`);
     const cmp=lv===P.lvl;
     tPlSk.innerHTML=`<tr><th>Skil</th>${cmp?'<th class="n">Sad</th>':""}<th class="n">Plan</th><th class="n">Vrednost</th></tr>`+
-      SKK.map(k=>`<tr${cmp&&L[k]!==L0[k]?' class="cur"':""}><td>${SKD[k][3]}</td>${cmp?`<td class="n">${L0[k]}</td>`:""}<td class="n">${L[k]}${MP[k]?` + Mastery ${MP[k]}`:""}</td><td class="n">${withMast(MP,()=>skVal(k,L[k]))}</td></tr>`).join("")+
+      SKK.map(k=>`<tr${cmp&&L[k]!==L0[k]?' class="cur"':""}><td>${SKD[k][3]}</td>${cmp?`<td class="n">${L0[k]}</td>`:""}<td class="n">${L[k]}${MP[k]?` + Mastery ${MP[k]}`:""}${NX[k]?" (sledeći Mastery ovde)":""}</td><td class="n">${withMast(MP,()=>skVal(k,L[k]))}</td></tr>`).join("")+
       `<tr><td>Poeni</td>${cmp?`<td class="n">${skCostL(L0)}</td>`:""}<td class="n">${skCostL(L)} od ${budget}</td><td></td></tr>`;
     const nr=P.lastReset?new Date(Date.parse(P.lastReset)+7*864e5):null,canNow=!nr||nr<=new Date();
     plReset.textContent=!cmp?`Ekonomski skilovi (${eco} poena) ostaju kao kod tebe, zato je za borbu ${budget} poena.`
@@ -1742,7 +1742,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="c71a5e2f08";
+const VKV="e94c2a7b31";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
