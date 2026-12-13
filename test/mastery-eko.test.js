@@ -50,3 +50,19 @@ test("Mastery na Companies otvara firmu više (prosek prihoda firme)", () => {
   const r = izracunaj(ctx, "ecoPromena(__E,__L,__F)");
   assert.equal(r.dT, 15);
 });
+
+test("Mastery iz profila je u osnovi: isti Mastery kao u profilu ne menja ništa", () => {
+  const ctx = napravi();
+  postavi(ctx, "MAST", { production: 1 });
+  ctx.__E = { ...LV }; ctx.__L = LV; ctx.__F = firme; ctx.__M = { production: 1 };
+  const r = izracunaj(ctx, "ecoPromena(__E,__L,__F,__M)");
+  assert.equal(r.sm, 1); assert.equal(r.dT, 0);
+});
+
+test("Mastery iz profila 1, novi raspored 2: raste kao jedan nivo", () => {
+  const ctx = napravi();
+  postavi(ctx, "MAST", { production: 2 });
+  ctx.__E = { ...LV }; ctx.__L = LV; ctx.__F = firme; ctx.__M = { production: 1 };
+  const r = izracunaj(ctx, "ecoPromena(__E,__L,__F,__M)");
+  assert.ok(Math.abs(r.sm - 48 / 45) < 1e-12, "sm=" + r.sm);
+});
