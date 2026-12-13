@@ -53,6 +53,10 @@ const median=v=>{const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
 const armStep=x=>Math.round(100*(1-Dn(x)));
 function armTip(x){const v=armStep(x);let lo=Math.floor(x);while(lo>0&&armStep(lo-1)===v)lo--;let nx=Math.floor(x)+1;while(armStep(nx)===v&&nx<1000)nx++;
   const extra=+(x-lo).toFixed(1);return`armor ${fmt(x)} je na stepenici ${fmt(v/10,1)} health po udarcu (počinje od ${lo})`+(extra>0?`, ${fmt(extra,1)} viška ne donosi ništa`:"")+`, sledeća stepenica kreće od ${nx}`}
+// dodge se isto prikazuje kao ceo procenat (API totalAfterSoftCap), pa i on ide u stepenicama
+const dodStep=x=>Math.round(100*Dn(x));
+function dodTip(x){const v=dodStep(x);let lo=Math.floor(x);while(lo>0&&dodStep(lo-1)===v)lo--;let nx=Math.floor(x)+1;while(dodStep(nx)===v&&nx<1000)nx++;
+  const extra=+(x-lo).toFixed(1);return`dodge ${fmt(x)} je na stepenici ${v}% (počinje od ${lo})`+(extra>0?`, ${fmt(extra,1)} viška ne donosi ništa`:"")+`, sledeća stepenica kreće od ${nx} (+${fmt(+(nx-x).toFixed(1),(nx-x)%1?1:0)} na čizmama)`}
 
 let _PC=null;
 function prices(){if(_PC)return _PC;const p=D.prices;return{
@@ -122,7 +126,7 @@ function sess(s,w,a,ammo,pmult,health,meals,q){
   const at=st.atk*(1+s.bonus/100)*(1+AMMOM[ammo]/100)*pmult*(1+BASE.rank/100);
   const Y=(1-A)*at*.5+A*(1-U)*at+A*U*at*(1+m);
   // igra health po udarcu zaokružuje na 0,1, pa armor radi u stepenicama (47 → 4,6, 48–49 → 4,5 …)
-  const aE=1-Math.round(100*(1-Dn(st.armor)))/100, dE=Dn(st.dodge), hpHit=Math.round(100*(1-Dn(st.armor)))/10*(1-dE);
+  const aE=1-Math.round(100*(1-Dn(st.armor)))/100, dE=dodStep(st.dodge)/100, hpHit=Math.round(100*(1-Dn(st.armor)))/10*(1-dE);
   const h=(health+meals*BASE.health*FOODHP[s.food]/100)/hpHit, undodged=h*(1-dE);
   // a je jedna boja za ceo set ili objekat sa bojom svakog dela
   const ar=Object.fromEntries(SLOTS.map(sl=>[sl,typeof a==="object"?a[sl]:a])), aMain=armMode(ar);

@@ -3,10 +3,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { napravi, postavi, izracunaj } = require("./okruzenje.js");
 
-const B70 = { s: ["3", "2", "light", "steak", "yes"], dmg: 604830.5401199032, net: 8.95714059524903 };
-const B0 = { s: ["3", "2", "light", "steak", "yes"], dmg: 355782.6706587664, net: 8.95714059524903 };
-const BCT = { s: ["0", "3", "none", "steak", "yes"], dmg: 649354.9653322541, net: 2.3550606504258553 };
-const DAY = { fits: true, sB: ["1", "3", "light", "steak"], sR: ["0", "2", "none", "bread"], dmg: 604714.394745409, net: 0.618864828100925 };
+const B70 = { s: ["3", "2", "light", "steak", "yes"], dmg: 602570.8992477242, net: 8.937574690160943 };
+const B0 = { s: ["3", "2", "light", "steak", "yes"], dmg: 354453.47014572, net: 8.937574690160943 };
+const BCT = { s: ["0", "3", "none", "steak", "yes"], dmg: 651962.8165986486, net: 3.069783025772324 };
+const DAY = { fits: true, sB: ["1", "3", "light", "steak"], sR: ["0", "2", "none", "bread"], dmg: 606089.6022417748, net: 0.7159636577451352 };
 const TUNE = { weapon: 0.5, helmet: 0.5, chest: 0.5, pants: 0.5, boots: 0.5, gloves: 0.5 };
 
 const json = (o) => JSON.parse(JSON.stringify(o));
@@ -46,7 +46,7 @@ test("poolAuto sa uzorkom", () => { // zaključano 30. 11. 2026, nije nezavisno 
   assert.equal(izracunaj(ctx, "poolAuto(1000)"), 8.928);
 });
 
-test("bestBuild(70) sa FALLBACK", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestBuild(70) sa FALLBACK", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   const o = izracunaj(ctx, "(()=>{const x=bestBuild(70);return{s:x.s,dmg:x.r.dmg,net:x.r.net}})()");
   assert.deepEqual([o.s.weap, o.s.armor, o.s.ammo, o.s.food, o.s.pill], B70.s);
@@ -54,7 +54,7 @@ test("bestBuild(70) sa FALLBACK", () => { // zaključano 30. 11. 2026, nije neza
   bliski(o.net, B70.net);
 });
 
-test("bestBuild(0) sa FALLBACK", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestBuild(0) sa FALLBACK", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   const o = izracunaj(ctx, "(()=>{const x=bestBuild(0);return{s:x.s,dmg:x.r.dmg,net:x.r.net}})()");
   assert.deepEqual([o.s.weap, o.s.armor, o.s.ammo, o.s.food, o.s.pill], B0.s);
@@ -62,7 +62,7 @@ test("bestBuild(0) sa FALLBACK", () => { // zaključano 30. 11. 2026, nije nezav
   bliski(o.net, B0.net);
 });
 
-test("bestBuild sa kontraktom", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestBuild sa kontraktom", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   izracunaj(ctx, "ct.value='0.1'; ctCap.value='2'; bp.value='0.05'");
   const o = izracunaj(ctx, "(()=>{const x=bestBuild(70);return{s:x.s,dmg:x.r.dmg,net:x.r.net}})()");
@@ -86,7 +86,7 @@ test("keš: isti ulaz vraća isti objekat, promena BASE novi rezultat", () => {
   assert.ok(c.r.dmg > a.r.dmg);
 });
 
-test("bestDay(70) sa FALLBACK", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestDay(70) sa FALLBACK", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   const o = izracunaj(ctx, "(()=>{const x=bestDay(70);return{fits:x.fits,sB:x.sB,sR:x.sR,dmg:x.r.dmg,net:x.r.net}})()");
   assert.equal(o.fits, DAY.fits);
@@ -110,35 +110,35 @@ test("poolAuto van raspona uzorka", () => { // zaključano 30. 11. 2026, nije ne
   assert.equal(izracunaj(ctx, "poolAuto(100000)"), 3.2); // iznad najvećeg: prvi predmet
 });
 
-test("bestDay bez dostižnog NETMIN vraća fits:false", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestDay bez dostižnog NETMIN vraća fits:false", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   postavi(ctx, "NETMIN", 1e9);
   const o = json(izracunaj(ctx, "(()=>{const x=bestDay(70);return{fits:x.fits,dmg:x.r.dmg,net:x.r.net,sB:[x.sB.weap,x.sB.armor,x.sB.ammo,x.sB.food],sR:[x.sR.weap,x.sR.armor,x.sR.ammo,x.sR.food]}})()"));
   assert.equal(o.fits, false);
   assert.deepEqual(o.sB, ["0", "1", "none", "bread"]);
   assert.deepEqual(o.sR, ["0", "1", "none", "bread"]);
-  bliski(o.dmg, 243462.52366894082);
-  bliski(o.net, 131.50929759651868);
+  bliski(o.dmg, 242734.3207068203);
+  bliski(o.net, 131.32730900284346);
 });
 
-test("bestBuild sa NETMIN=20", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestBuild sa NETMIN=20", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   postavi(ctx, "NETMIN", 20);
   const o = json(izracunaj(ctx, "(()=>{const x=bestBuild(70);return{s:x.s,dmg:x.r.dmg,net:x.r.net}})()"));
   assert.deepEqual([o.s.weap, o.s.armor, o.s.ammo, o.s.food, o.s.pill], ["2", "2", "light", "steak", "yes"]);
-  bliski(o.dmg, 527467.383724983);
-  bliski(o.net, 43.213120595248995);
+  bliski(o.dmg, 525496.7708343541);
+  bliski(o.net, 43.0655746901609);
 });
 
-test("bestDay sa NETMIN=20", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestDay sa NETMIN=20", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   postavi(ctx, "NETMIN", 20);
   const o = json(izracunaj(ctx, "(()=>{const x=bestDay(70);return{fits:x.fits,sB:x.sB,sR:x.sR,dmg:x.r.dmg,net:x.r.net}})()"));
   assert.equal(o.fits, true);
   assert.deepEqual([o.sB.weap, o.sB.armor, o.sB.ammo, o.sB.food], ["2", "3", "light", "bread"]);
   assert.deepEqual([o.sR.weap, o.sR.armor, o.sR.ammo, o.sR.food], ["0", "1", "none", "bread"]);
-  bliski(o.dmg, 550806.0097130217);
-  bliski(o.net, 21.498014359958916);
+  bliski(o.dmg, 552286.9545691779);
+  bliski(o.net, 21.553613915640028);
 });
 
 // oprema sa cenama po kvalitetu (a + b*q), pa hasFit() važi i kvalitet po komadu menja izbor
@@ -156,16 +156,16 @@ test("tuneQ sa cenama po kvalitetu pomera komade", () => { // zaključano 30. 11
   assert.deepEqual(qs1, SVE1);
 });
 
-test("bestBuild(70) sa cenama po kvalitetu", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestBuild(70) sa cenama po kvalitetu", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = sKvalitetom();
   const o = json(izracunaj(ctx, "(()=>{const x=bestBuild(70);return{s:x.s,dmg:x.r.dmg,net:x.r.net}})()"));
   assert.deepEqual([o.s.weap, o.s.armor, o.s.ammo, o.s.food, o.s.pill], ["2", "2", "light", "steak", "yes"]);
   assert.deepEqual(o.s.qs1, SVE1);
-  bliski(o.dmg, 627540.4001790001);
-  bliski(o.net, 34.37597446367542);
+  bliski(o.dmg, 631487.1951486793);
+  bliski(o.net, 34.641570277912365);
 });
 
-test("bestDay(70) sa cenama po kvalitetu", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("bestDay(70) sa cenama po kvalitetu", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = sKvalitetom();
   const o = json(izracunaj(ctx, "(()=>{const x=bestDay(70);return{fits:x.fits,sB:x.sB,sR:x.sR,dmg:x.r.dmg,net:x.r.net}})()"));
   assert.equal(o.fits, true);
@@ -173,8 +173,8 @@ test("bestDay(70) sa cenama po kvalitetu", () => { // zaključano 30. 11. 2026, 
   assert.deepEqual([o.sR.weap, o.sR.armor, o.sR.ammo, o.sR.food], ["0", "2", "none", "steak"]);
   assert.deepEqual(o.sB.qs1, SVE1);
   assert.deepEqual(o.sR.qs1, SVE1);
-  bliski(o.dmg, 673373.604204);
-  bliski(o.net, 0.4925812331004522);
+  bliski(o.dmg, 677608.6583184905);
+  bliski(o.net, 0.7633894169564428);
 });
 
 // ---- režimi Farm / Sustain / Push (7. 12. 2026) ----

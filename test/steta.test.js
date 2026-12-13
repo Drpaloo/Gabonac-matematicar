@@ -57,10 +57,10 @@ test("crit chance preko 100 prelazi u crit damage", () => { // zaključano 30. 1
   blizu(st.cd, 557.5, "cd zaključano");
 });
 
-test("sess karakterizacija", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("sess karakterizacija", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
   const ctx = napravi();
   const r = izracunaj(ctx, 'sess({bonus:0,food:"bread",mine:"no"},2,2,"ammo",1,120,6,0.5)');
-  const ocek = { dmg: 102570.225323283, h: 73, Y: 1405.071579771, hpHit: 2.6301369863013697, weapon: 14.3737, armor: 35.808, ammo: 61.32 };
+  const ocek = { dmg: 102187.02398334544, h: 72.72727272727272, Y: 1405.071579771, hpHit: 2.64, weapon: 14.32, armor: 35.808, ammo: 61.09090909090908 };
   for (const k of Object.keys(ocek)) blizu(r[k], ocek[k], k);
 });
 
@@ -89,4 +89,34 @@ test("armTip za 95: stepenica 3 počinje od 92, 3 viška, sledeća od 96", () =>
   const t = izracunaj(ctx, "armTip(95)");
   assert.match(t, /počinje od 92/);
   assert.match(t, /sledeća stepenica kreće od 96/);
+});
+
+// Dodge stepenice: igra prikazuje dodge/(dodge+40) kao ceo procenat. Primeri iz članka igrača DESU, deo 2
+// (app.warera.io/article/6a9b0787d94e5a9510ff4e18), 13. 12. 2026; zajednica. API user.getUserById
+// polje dodge.totalAfterSoftCap daje isti zaokružen broj (50 → 56), zvaničan API, ali samo prikaz.
+// Da li borba koristi zaokružen broj nije nezavisno provereno.
+test("dodStep: 48 i 49 dodge-a su ista stepenica (55%)", () => {
+  const ctx = napravi();
+  assert.equal(izracunaj(ctx, "dodStep(48)"), 55);
+  assert.equal(izracunaj(ctx, "dodStep(49)"), 55);
+});
+
+test("dodStep: 87 i 91 dodge-a su ista stepenica (69%)", () => {
+  const ctx = napravi();
+  assert.equal(izracunaj(ctx, "dodStep(87)"), 69);
+  assert.equal(izracunaj(ctx, "dodStep(91)"), 69);
+});
+
+test("dodStep: 50 dodge-a = 56, kao totalAfterSoftCap u API-ju", () => {
+  const ctx = napravi();
+  assert.equal(izracunaj(ctx, "dodStep(50)"), 56);
+});
+
+test("dodTip za 51: stepenica 56% počinje od 50, 1 viška, sledeća od 52", () => { // zaključano 13. 12. 2026, nije nezavisno provereno
+  const ctx = napravi();
+  const t = izracunaj(ctx, "dodTip(51)");
+  assert.match(t, /56%/);
+  assert.match(t, /počinje od 50/);
+  assert.match(t, /1 viška ne donosi ništa/);
+  assert.match(t, /sledeća stepenica kreće od 52 \(\+1 na čizmama\)/);
 });

@@ -633,11 +633,11 @@ details.panel>summary:has(.bsum)>span:first-child{white-space:nowrap}details.pan
   </details>
   </div>
 
-  <p class="foot">Formule su iz war-era.vercel.app kalkulatora. Statovi opreme su prosek raspona za tu boju. <span id="footSkills"></span> Precision preko 100 i crit chance preko 100 prelaze u attack i crit damage, 4 po poenu. Armor i dodge rade kao x/(x+40). Promašaj nosi pola štete. Oružje gubi 1 izdržljivosti po udarcu, svaki komad seta 1 po udarcu koji ne izbegneš. Bonus bitke se sabira, pa se množi sa municijom, pill-om i rankom. Case-ovi padaju samo na pogođene udarce. Cena na marketu je medijana poslednjih 40 prodaja, preračunata na punih 100 izdržljivosti. Izrada nasumičnog komada traži scraps + steel: 6+1, 18+2, 54+4, 162+8, 486+16 i 1458+32. Izrada tačno izabranog komada traži duplo više steel-a. Istrošen komad rastavljen vraća trećinu scraps-a. Wooden case-ovi i pool loot su procene koje možeš da promeniš.</p>
+  <p class="foot">Formule su iz war-era.vercel.app kalkulatora. Statovi opreme su prosek raspona za tu boju. <span id="footSkills"></span> Precision preko 100 i crit chance preko 100 prelaze u attack i crit damage, 4 po poenu. Armor i dodge rade kao x/(x+40), zaokruženo na ceo procenat kao u igri, pa ide u stepenicama. Promašaj nosi pola štete. Oružje gubi 1 izdržljivosti po udarcu, svaki komad seta 1 po udarcu koji ne izbegneš. Bonus bitke se sabira, pa se množi sa municijom, pill-om i rankom. Case-ovi padaju samo na pogođene udarce. Cena na marketu je medijana poslednjih 40 prodaja, preračunata na punih 100 izdržljivosti. Izrada nasumičnog komada traži scraps + steel: 6+1, 18+2, 54+4, 162+8, 486+16 i 1458+32. Izrada tačno izabranog komada traži duplo više steel-a. Istrošen komad rastavljen vraća trećinu scraps-a. Wooden case-ovi i pool loot su procene koje možeš da promeniš.</p>
   </div>
 </div>
 
-<script src="calc.js?v=8"></script>
+<script src="calc.js?v=9"></script>
 <script>
 
 function seg(id,opts){document.getElementById(id).innerHTML=Object.entries(opts).map(([k,v])=>`<input type="radio" name="${id}" id="${id}-${k}" value="${k}"><label for="${id}-${k}">${v}</label>`).join("")}
@@ -753,7 +753,7 @@ function render(){fixAmmo();armShow();qShow();
     row("Scraps kad se oprema sama rastavi",r.inc.scrap)+row(`Ugovor ${(s.ct??0).toFixed(3)} + bounty ${(s.bp??0).toFixed(3)} na 1k`,r.inc.bounty)+
     `<tr class="sec"><td colspan="2">Trošak</td></tr>`+row("Habanje oružja",r.out.weapon,1)+row("Habanje seta",r.out.armor,1)+row("Hrana",r.out.food,1)+row("Municija",r.out.ammo,1)+row("Pill",r.out.pill,1)+
     `<tr class="total"><td>Saldo</td><td style="color:${r.net>=0?"var(--good)":"var(--bad)"}">${sg(r.net)}</td></tr>`;
-  statNote.textContent=`Glavna sesija: ${fmt(r.s1.h)} udaraca po ${fmt(r.s1.Y)} = ${fk(r.s1.dmg)}`+`. Glavni build: attack ${fmt(r.st.atk)} · precision ${fmt(r.st.prec)}% · crit ${fmt(r.st.cc)}% / ${fmt(r.st.cd)}% · armor ${fmt(r.st.armor)} (${fmt(r.aE*100)}%) · dodge ${fmt(r.dE*100)}% · ${fmt(r.hpHit,2)} health po udarcu. ${armTip(r.st.armor)}.`;
+  statNote.textContent=`Glavna sesija: ${fmt(r.s1.h)} udaraca po ${fmt(r.s1.Y)} = ${fk(r.s1.dmg)}`+`. Glavni build: attack ${fmt(r.st.atk)} · precision ${fmt(r.st.prec)}% · crit ${fmt(r.st.cc)}% / ${fmt(r.st.cd)}% · armor ${fmt(r.st.armor)} (${fmt(r.aE*100)}%) · dodge ${fmt(r.dE*100)}% · ${fmt(r.hpHit,2)} health po udarcu. ${armTip(r.st.armor)}. ${dodTip(r.st.dodge)}.`;
   gear(r);
   compare(s);
   renderRec();renderHp();renderDebuff();
@@ -1745,7 +1745,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="4f8d2c61ea";
+const VKV="fafb6f6ae0";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
