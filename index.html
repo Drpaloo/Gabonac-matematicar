@@ -637,7 +637,7 @@ details.panel>summary:has(.bsum)>span:first-child{white-space:nowrap}details.pan
   </div>
 </div>
 
-<script src="calc.js?v=6"></script>
+<script src="calc.js?v=7"></script>
 <script>
 
 function seg(id,opts){document.getElementById(id).innerHTML=Object.entries(opts).map(([k,v])=>`<input type="radio" name="${id}" id="${id}-${k}" value="${k}"><label for="${id}-${k}">${v}</label>`).join("")}
@@ -1207,18 +1207,19 @@ skRun.addEventListener("click",async()=>{
   const exact=(L,M)=>{const E=LV?Object.fromEntries(ECK.map(k=>[k,L[k]])):null;return withMast(M,()=>withEco(E,()=>withSk(L,()=>B.map(x=>{const b=bestBuild(x);return b?b.r.dmg:0}))))};
   const d0x=exact(L0,{}),L=res.L;
   // Mastery: svaki poen ide na skil koji najviše diže sigurnu štetu po poenu (+1 nivo preko običnih; cena 1, 2, 4, 8); staje kad ništa ne daje bar +0,05%
-  const mTot=mastTotal(skTarget().T,skTarget().now);let MN={},mSp=0,mg=minGain(exact(L,MN),d0x);
+  const mReal=mastTotal(skTarget().T,skTarget().now),hyp=mReal<=0,mTot=hyp?1:mReal; // hyp: poeni nisu upisani, pa se pokaže gde bi išao 1 Mastery poen (ne upisuje se u skilove)
+  let MN={},mSp=0,mg=minGain(exact(L,MN),d0x);
   skAdvice.textContent="Računam Mastery poene…";
   while(mTot-mSp>0){let bk=null;
     for(const k of[...SKK,...(LV?ECK:[])]){const n=MN[k]||0,c=masteryBonusCost(n+1);if(mSp+c>mTot)continue;
       const ng=minGain(exact(L,{...MN,[k]:n+1}),d0x);await yld();const r=(ng-mg)/c;if(ng>mg+0.0005&&(!bk||r>bk.r))bk={k,c,ng,r}}
     if(!bk)break;MN[bk.k]=(MN[bk.k]||0)+1;mSp+=bk.c;mg=bk.ng}
-  const cur=exact(L,MN),g=minGain(cur,d0x),same=ALL.every(k=>L[k]===L0[k])&&!Object.keys(MN).length;
+  const cur=exact(L,MN),g=minGain(hyp?exact(L,{}):cur,d0x),same=ALL.every(k=>L[k]===L0[k])&&(hyp||!Object.keys(MN).length);
   tSk.dataset.done=1;
   {const ec=LV?ECK.reduce((t,k)=>t+skCost(L[k]),0):ecoPts(),en=LV?ECK.filter(k=>L[k]!==L0[k]).map(k=>`${skName(k)} ${L0[k]}→${L[k]}`).join(", "):"";
     SKPLAN=same||g<1.005?null:{L:Object.fromEntries(SKK.map(k=>[k,L[k]])),eco:ec,ecoNote:en};if(SKPLAN&&LV){SKPLAN.E=Object.fromEntries(ECK.map(k=>[k,L[k]]))}}
   const touched=SKTOUCH!==touch0;
-  if(!same&&g>=1.005&&!touched){MM={...MN};SKM=Object.fromEntries(SKK.map(k=>[k,L[k]]));if(LV)ECM={...LV,...Object.fromEntries(ECK.map(k=>[k,L[k]]))};skLvl.value="";skManual()}
+  if(!same&&g>=1.005&&!touched){MM=hyp?{}:{...MN};SKM=Object.fromEntries(SKK.map(k=>[k,L[k]]));if(LV)ECM={...LV,...Object.fromEntries(ECK.map(k=>[k,L[k]]))};skLvl.value="";skManual()}
   const row=k=>`<tr${L[k]!==L0[k]?' class="cur"':""}><td>${skName(k)}</td><td class="n">${L0[k]}</td><td class="n">${L[k]}${L[k]!==L0[k]?` (${L[k]>L0[k]?"+":""}${L[k]-L0[k]})`:""}</td><td class="n">${skV(k,L0[k])} → ${withMast(MN,()=>skV(k,L[k]))}${MN[k]?` (Mastery +${MN[k]})`:""}</td></tr>`;
   tSk.innerHTML=`<tr><th>Skil</th><th class="n">Sad</th><th class="n">Predlog</th><th class="n">Vrednost</th></tr>`+SKV.map(row).join("")+
     (LV?`<tr><th colspan="4">Ekonomski skilovi</th></tr>`+EKV.filter(k=>ALL.includes(k)).map(row).join(""):"")+
@@ -1233,7 +1234,7 @@ skRun.addEventListener("click",async()=>{
   skAdvice.innerHTML=(same||g<1.005?`<strong>Ne menjaj skilove.</strong> Nema rasporeda koji je bolji u svim bitkama, a da ti ostane bar ${fmt(NETMIN)} plusa dnevno.`
     :g<1.05?`<strong>Ne isplati se reset.</strong> Najviše što sigurno dobijaš je +${fmt((g-1)*100,1)}% štete u najgoroj bitki, a reset košta ~${fmt(rc)} coins i zaključava skilove na 7 dana. Predlog je samo za ideju gde da staviš sledeće poene.`
     :`<strong>Predlog je bolji u svim bitkama, najmanje +${fmt((g-1)*100,1)}% štete, uz bar ${fmt(NETMIN)} plusa dnevno.</strong> Reset košta 0,5 coina po potrošenom poenu (~${fmt(rc)} coins za tvojih ${spent}) i zaključava skilove na 7 dana.`)+
-    (eco.length&&!same&&g>=1.005?` Uz to: ${esc(eco.join(", "))}.`:"")+(same||g<1.005?"":touched?" Predlog NIJE upisan u skilove jer si ih u međuvremenu menjao; klikni „Predloži najbolje” ponovo ako ga želiš.":" Predlog je upisan u skilove, a „Vrati na tvoje skilove” vraća tvoje stanje.")+` Proverio sam ${MEMO.size} rasporeda.`;
+    (eco.length&&!same&&g>=1.005?` Uz to: ${esc(eco.join(", "))}.`:"")+(same||g<1.005?"":touched?" Predlog NIJE upisan u skilove jer si ih u međuvremenu menjao; klikni „Predloži najbolje” ponovo ako ga želiš.":" Predlog je upisan u skilove, a „Vrati na tvoje skilove” vraća tvoje stanje.")+` Proverio sam ${MEMO.size} rasporeda.`+(hyp?(Object.keys(MN).length?` <strong>Mastery:</strong> prvi slobodni poen ide na ${esc(skName(Object.keys(MN)[0]))} (upiši koliko ih imaš u polje „Mastery poeni”).`:" Mastery: nijedan skil ne daje primetan dobitak za 1 poen."):"");
   }finally{_lock=false;NETMIN=0;MODE=REZIM;RECK="";skRun.disabled=false;planFill();if(SKPLAN)setTimeout(()=>plRun.click(),0)}
 });
 // kartice gore
@@ -1249,13 +1250,7 @@ document.querySelectorAll(".wrap .hint, .wrap .foot").forEach(h=>{if(KEEPH.has(h
 let SKM=null,ECM=null,MM={},SKTOUCH=0; // SKTOUCH: raste na svaku tvoju izmenu skilova, da završen predlog ne pregazi ono što si u međuvremenu menjao
 // eko nivoi menjaju prihod: firme (Companies), radnici (Management) i lični rad (Preduzetništvo, Eko proizvodnja)
 function withEco(E1,fn){const SK=D.econ&&D.econ.sk,LV=SK&&SK.lv;if(!LV||!E1)return fn();
-  const firms=[...(D.firms||[])].sort((a,b)=>(a.perDay||0)-(b.perDay||0)),avgF=firms.length?firms.reduce((t,f)=>t+(f.perDay||0),0)/firms.length:0;
-  const lim=ecoVal("companies",E1.companies||0),n=firms.length;let dT=0;
-  if(lim<n)dT-=firms.slice(0,n-lim).reduce((t,f)=>t+(f.perDay||0),0);else if((E1.companies||0)>(LV.companies||0))dT+=avgF*(lim-Math.max(n,ecoVal("companies",LV.companies||0)));
-  // management: +2% učinka radnika po nivou (zvanično v0.27, API productionBonus); plata se računa na osnovni učinak pa se ne menja. Procena, neprovereno za zbir bonusa.
-  dT+=firms.reduce((t,f)=>t+(f.workGross||0),0)*0.02*((E1.management||0)-(LV.management||0));
-  const sm=ecoVal("energy",E1.energy!=null?E1.energy:(LV.energy||0))/ecoVal("energy",LV.energy||0)*ecoVal("production",E1.production||0)/ecoVal("production",LV.production||0);
-  const jm=(E1.energy!=null&&LV.energy!=null?ecoVal("energy",E1.energy)/ecoVal("energy",LV.energy):1)*ecoVal("production",E1.production||0)/ecoVal("production",LV.production||0);
+  const{dT,sm,jm}=ecoPromena(E1,LV,D.firms);
   const T0=D.firmsTotal;D.firmsTotal=T0+dT;SELFM=sm;JOBM=jm;RECK="";try{return fn()}finally{D.firmsTotal=T0;SELFM=1;JOBM=1;RECK=""}}
 // ukupno poena = 4 po nivou (provereno na 151/151 igrača sa rang liste, 10.10.2026; nije u gameConfig), planirani nivo ne ide ispod sadašnjeg ni preko 50
 function skTarget(){const now=Math.max(1,(D.plan||{}).lvl||1),v=parseInt(String(skLvl.value).trim(),10);return{now,T:isFinite(v)?Math.max(now,Math.min(MAST_MAX,v)):now}}
@@ -1266,12 +1261,12 @@ function mastTotal(T,now){const m=parseInt(String(skMp.value).trim(),10);return(
 const mastSpent=M=>Object.values(M||{}).reduce((t,n)=>t+masteryBonusTotal(n),0);
 function withMast(M,f){const o=MAST;MAST=M||{};RECK="";try{return f()}finally{MAST=o;RECK=""}}
 // predlog gde ide slobodan Mastery poen: za svaki skil koji možeš da priuštiš računa se tvoj build (Probaj svoj build) sa tim jednim Mastery nivoom više; bira se najveći dnevni saldo (procena iz modela)
-function mastPick(T,lvNow,EK){const tot=mastTotal(T,lvNow),mleft=tot-mastSpent(MM);skMastPick.textContent="";if(mleft<=0)return;
+function mastPick(T,lvNow,EK){const tot=mastTotal(T,lvNow),spent=mastSpent(MM),hyp=tot<=0&&spent<=0,mleft=hyp?1:tot-spent;skMastPick.textContent="";if(mleft<=0)return; // hyp: nisi upisao poene, pa pokaži gde bi otišao 1 Mastery poen
   const run=M=>withMast(M,()=>withEco(ECM,()=>withSk(SKM,()=>calc(getState())))),b=run(MM),st=[];
   for(const k of[...SKV,...EK]){const n=MM[k]||0,c=masteryBonusCost(n+1);if(c>mleft)continue;const r=run({...MM,[k]:n+1});st.push({k,c,dn:r.net-b.net,dd:b.dmg?(r.dmg/b.dmg-1)*100:0})}
   if(!st.length){skMastPick.textContent="Predlog za Mastery poen: nijedan skil nije dostupan za tvoje slobodne poene.";return}
   st.sort((a,c)=>c.dn-a.dn||c.dd-a.dd);const t=st[0],u=st[1];
-  skMastPick.textContent=`Predlog za Mastery poen: ${skName(t.k)} (${t.dn>=0?"+":"−"}${fmt(Math.abs(t.dn),1)} coina/dan, ${t.dd>=0?"+":"−"}${fmt(Math.abs(t.dd),1)}% štete).${u?` Sledeći: ${skName(u.k)} (${u.dn>=0?"+":"−"}${fmt(Math.abs(u.dn),1)} coina/dan).`:""} Procena iz modela za tvoj build iz „Probaj svoj build“, ne garancija.`}
+  skMastPick.textContent=`${hyp?"Ako imaš 1 slobodan Mastery poen (upiši koliko ih imaš u polje „Mastery poeni“ iznad): ":""}Predlog za Mastery poen: ${skName(t.k)} (${t.dn>=0?"+":"−"}${fmt(Math.abs(t.dn),1)} coina/dan, ${t.dd>=0?"+":"−"}${fmt(Math.abs(t.dd),1)}% štete).${u?` Sledeći: ${skName(u.k)} (${u.dn>=0?"+":"−"}${fmt(Math.abs(u.dn),1)} coina/dan).`:""} Procena iz modela za tvoj build iz „Probaj svoj build“, ne garancija.`}
 function skManual(){const L0=Object.fromEntries(SKK.map(k=>[k,skLv(k)])),free=D.freePts??FALLBACK.freePts??0,LV=(D.econ&&D.econ.sk&&D.econ.sk.lv)||null,{now:lvNow,T}=skTarget();
   const EK=EKV.filter(k=>ECOD[k]||(LV&&LV[k]!=null));
   const ecoC=E=>E?EK.reduce((t,k)=>t+skCost(E[k]||0),0):0,budget=SKK.reduce((t,k)=>t+skCost(L0[k]),0)+free+ecoC(LV)+planPts(lvNow,T);
@@ -1742,7 +1737,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="7be41d90a3";
+const VKV="d52b8f13a7";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;

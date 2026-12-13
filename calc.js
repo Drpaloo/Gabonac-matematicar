@@ -163,7 +163,20 @@ const SKK=Object.keys(SKD),skLv=k=>SKL&&SKL[k]!=null?SKL[k]:Math.round((BASE[k]-
 // ---- Plan: isplati li se pomeriti eko skil za nivo gore ili dole ----
 // po nivou (API gameConfig.skills, 25-26.11.2026): companies +1 firma (2+n), energy 100+10n, production 30+3n (PP po radu), management 1+n (stat; +2% učinka radnika po poenu stata). Entrepreneurship više ne postoji.
 const ECOD={companies:["Companies limit",1],production:["Production",3],management:["Management",1]};
-const ecoVal=(k,l0)=>{const l=l0+(MAST[k]||0);return({companies:2+l,production:30+3*l,management:1+l,energy:100+10*l})[k]};
+const ecoVal=(k,l0,M=MAST)=>{const l=l0+(M[k]||0);return({companies:2+l,production:30+3*l,management:1+l,energy:100+10*l})[k]};
+// promena prihoda od eko skilova: E1 = nivoi koje si namestio, LV = nivoi iz profila (API), firms = firme sa dnevnim prihodom.
+// Osnova (LV) se računa BEZ Mastery nivoa (ecoVal sa praznim M), jer je Mastery već potrošen u nivoima iz profila; novi raspored (E1) uračunava Mastery iz MAST.
+// Ranije su oba računata sa istim MAST pa se Mastery na Companies/Production/Management/Energy potirao (ispravka 13. 12. 2026).
+function ecoPromena(E1,LV,firms){
+  const f=[...(firms||[])].sort((a,b)=>(a.perDay||0)-(b.perDay||0)),avgF=f.length?f.reduce((t,x)=>t+(x.perDay||0),0)/f.length:0,N={};
+  const lim=ecoVal("companies",E1.companies||0),lim0=ecoVal("companies",LV.companies||0,N),n=f.length;let dT=0;
+  if(lim<n)dT-=f.slice(0,n-lim).reduce((t,x)=>t+(x.perDay||0),0);else if(lim>lim0)dT+=avgF*(lim-Math.max(n,lim0));
+  // management: +2% učinka radnika po nivou (zvanično v0.27, API productionBonus); plata se računa na osnovni učinak pa se ne menja. Procena, neprovereno za zbir bonusa.
+  dT+=f.reduce((t,x)=>t+(x.workGross||0),0)*0.02*(ecoVal("management",E1.management||0)-ecoVal("management",LV.management||0,N));
+  const pr=ecoVal("production",E1.production||0)/ecoVal("production",LV.production||0,N);
+  const sm=ecoVal("energy",E1.energy!=null?E1.energy:(LV.energy||0))/ecoVal("energy",LV.energy||0,N)*pr;
+  const jm=(E1.energy!=null&&LV.energy!=null?ecoVal("energy",E1.energy)/ecoVal("energy",LV.energy,N):1)*pr;
+  return{dT,sm,jm}}
 // ---- Ekonomija: najisplativiji proizvod i država po firmi ----
 // lični rad: energija se puni po satu, svaki rad troši 10 i daje PP koliko je production skil;
 // radiš u svojoj firmi koja najviše plaća po PP, sa proizvodom i bonusom koje sad ima
