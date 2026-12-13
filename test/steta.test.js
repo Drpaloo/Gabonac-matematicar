@@ -63,3 +63,30 @@ test("sess karakterizacija", () => { // zaključano 30. 11. 2026, nije nezavisno
   const ocek = { dmg: 102570.225323283, h: 73, Y: 1405.071579771, hpHit: 2.6301369863013697, weapon: 14.3737, armor: 35.808, ammo: 61.32 };
   for (const k of Object.keys(ocek)) blizu(r[k], ocek[k], k);
 });
+
+// Armor stepenice: igra zaokružuje redukciju armor/(armor+40) na 2 cifre, pa health po udarcu ide u koracima od 0,1.
+// Primeri iz članka igrača DESU (app.warera.io/article/6a992d1a4e938e233ca18ca3), 13. 12. 2026;
+// izvor: zajednica, nije nezavisno provereno u igri.
+test("armStep: 92 i 95 armora su ista stepenica (70%, 3 health po udarcu)", () => {
+  const ctx = napravi();
+  assert.equal(izracunaj(ctx, "armStep(92)"), 30);
+  assert.equal(izracunaj(ctx, "armStep(95)"), 30);
+});
+
+test("armStep: 177 i 188 armora su ista stepenica (82%, 1,8 health po udarcu)", () => {
+  const ctx = napravi();
+  assert.equal(izracunaj(ctx, "armStep(177)"), 18);
+  assert.equal(izracunaj(ctx, "armStep(188)"), 18);
+});
+
+test("armStep: 189 armora je sledeća stepenica (1,7)", () => { // zaključano 13. 12. 2026, nije nezavisno provereno
+  const ctx = napravi();
+  assert.equal(izracunaj(ctx, "armStep(189)"), 17);
+});
+
+test("armTip za 95: stepenica 3 počinje od 92, 3 viška, sledeća od 96", () => { // zaključano 13. 12. 2026, nije nezavisno provereno
+  const ctx = napravi();
+  const t = izracunaj(ctx, "armTip(95)");
+  assert.match(t, /počinje od 92/);
+  assert.match(t, /sledeća stepenica kreće od 96/);
+});
