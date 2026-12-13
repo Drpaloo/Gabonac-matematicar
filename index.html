@@ -1274,16 +1274,16 @@ function skManual(){const L0=Object.fromEntries(SKK.map(k=>[k,skLv(k)])),free=D.
   if(!SKM)SKM={...L0};if(!ECM&&LV)ECM={...LV};const used=SKK.reduce((t,k)=>t+skCost(SKM[k]),0)+ecoC(ECM),left=budget-used;
   // skilovi kao trakice: puni segmenti su sadašnji nivo, zeleni su dodati, crveni uklonjeni
   const bar=(l,b)=>`<span class="bar" aria-hidden="true">${Array.from({length:10},(_,n)=>{n++;return`<i class="${n<=Math.min(l,b)?"on":l>b&&n<=l?"up":l<b&&n<=b?"dn":""}"></i>`}).join("")}</span>`;
-  const mTot=mastTotal(T,lvNow),mSpent=mastSpent(MM),mLeft=mTot-mSpent,mShow=mTot>0||mSpent>0;
+  const mTot=mastTotal(T,lvNow),mSpent=mastSpent(MM),mLeft=mTot-mSpent,mShow=true; // red „Mastery“ ispod skila je uvek vidljiv (Drpalo 13. 12. 2026: inače se ne vidi gde ide Mastery)
   // Mastery ispod svakog skila: ljubičasti segmenti su Mastery nivoi preko običnih, − i + menjaju ih, broj na + je cena sledećeg
-  const mst=k=>{if(!mShow)return"";const n=MM[k]||0,c=masteryBonusCost(n+1);
-    return`<div class="msr"><span class="mt">Mastery</span><span class="mb" aria-hidden="true">${"<i></i>".repeat(n)}</span><span class="stp"><button type="button" data-m="${k}" data-d="-1" aria-label="${skName(k)} Mastery manje" ${n<=0?"disabled":""}>−</button><b>+${n}</b><button type="button" class="pc" data-m="${k}" data-d="1" aria-label="${skName(k)} Mastery više, košta ${c} poena" title="Sledeći Mastery nivo košta ${c} poena" ${c>mLeft?"disabled":""}>+${c}</button></span></div>`};
+  const mst=k=>{if(!mShow)return"";const n=MM[k]||0,c=masteryBonusCost(n+1),pk=SKMAST&&SKMAST.M[k]&&!n?`<span class="mt" style="color:var(--good)">← predlog: ovde ide Mastery poen</span>`:"";
+    return`<div class="msr"><span class="mt">Mastery</span><span class="mb" aria-hidden="true">${"<i></i>".repeat(n)}</span><span class="stp"><button type="button" data-m="${k}" data-d="-1" aria-label="${skName(k)} Mastery manje" ${n<=0?"disabled":""}>−</button><b>+${n}</b><button type="button" class="pc" data-m="${k}" data-d="1" aria-label="${skName(k)} Mastery više, košta ${c} poena" title="Sledeći Mastery nivo košta ${c} poena" ${c>mLeft?"disabled":""}>+${c}</button></span>${pk}</div>`};
   const vm=k=>withMast(MM,()=>SKD[k]?skVal(k,SKM[k]):ecoVal(k,ECM[k]));
   const row=(name,val,l,b,attr,k,aria,dis1,dis2)=>`<div class="sk${l!==b||MM[k]?" cur":""}"><div class="skn"><b>${name}</b><span>${vm(k)}${MM[k]?` (Mastery +${MM[k]})`:""}</span></div>${bar(l,b)}<span class="stp"><button type="button" ${attr}="${k}" data-d="-1" aria-label="${aria} manje" ${dis1?"disabled":""}>−</button><b>${l}</b><button type="button" class="pc" ${attr}="${k}" data-d="1" aria-label="${aria} više${l<10?`, košta ${l+1} poena`:""}" title="${l<10?`Sledeći nivo košta ${l+1} poena`:"Maksimum"}" ${dis2?"disabled":""}>+${l<10?l+1:""}</button></span>${mst(k)}</div>`;
   tSkM.innerHTML=SKV.map(k=>row(SKD[k][3],skVal(k,SKM[k]),SKM[k],L0[k],"data-k",k,SKD[k][3],SKM[k]<=0,SKM[k]>=10||skCost(SKM[k]+1)-skCost(SKM[k])>left||(SKM[k]===0&&T<(UNL[k]||1)))).join("")+
     (LV?`<div class="skg">Ekonomski skilovi</div>`+EK.map(k=>row(skName(k),ecoVal(k,ECM[k]),ECM[k],LV[k],"data-e",k,skName(k),ECM[k]<=0,ECM[k]>=10||ECM[k]+1>left||(ECM[k]===0&&T<(ECUNL[k]||1)))).join(""):"");
   skLeft.textContent=`${T>lvNow?`Nivo ${T} (sad ${lvNow}): +${planPts(lvNow,T)} skill poena${planMast(lvNow,T)?`, +${planMast(lvNow,T)} Mastery`:""}. `:""}Ostalo ${left} od ${budget} poena. Broj na + je cena sledećeg nivoa.`;
-  skMastHead.textContent=mShow?`Mastery: slobodno ${mLeft} od ${mTot} poena`:"Mastery: nemaš slobodnih poena";
+  skMastHead.textContent=mTot>0||mSpent>0?`Mastery: slobodno ${mLeft} od ${mTot} poena`:"Mastery: upiši slobodne poene u polje „Mastery poeni” da dugme + proradi";
   skMastNote.textContent=mShow?"Mastery poen dodaje +1 nivo na skil preko običnih; rasporedi ga ispod skila, ljubičasti red „Mastery“. Cena Mastery nivoa po skilu: 1, 2, 4, 8 poena. NEPROVERENO: cena iznad 8 i gornja granica nisu potvrđene u igri.":"Upiši koliko slobodnih Mastery poena imaš u igri (Skills ekran, „mastery poeni X / Y“) u polje „Mastery poeni“ iznad, pa se ispod svakog skila pojavi red „Mastery“.";
   mastPick(T,lvNow,EK);
   // kartice poštuju „Najmanji plus dnevno”, isto kao „Predloži najbolje”
@@ -1739,7 +1739,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="8d3f61a0c5";
+const VKV="2b7e90d4f1";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
