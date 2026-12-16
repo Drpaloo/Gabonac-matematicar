@@ -17,6 +17,7 @@
 | Mastery: XP iznad 50 = osnovni XP + 1,5 × bonus XP, raspon niskog/visokog kraja iz ukupnog XP-a | warera.unikhorne.dev/mastery (zajednica), 6. 12. 2026; poklapa se sa 3 primera iz članka, ostali nisu proveravani | zajednica, nije nezavisno proveren |
 | Mastery: nivo iz profila (leveling.level 51, leveling.xp 96600 = prag nivoa 51 = 86.600 + 10.000), prestiž i bonus XP ukinuti od 6. 12. 2026. 16:00 UTC | api2.warera.io user.getUserById Drpalo, 6. 12. 2026 16:52 UTC + zvanični članak v0.28.6-beta (dopunjen 16:52 UTC) | zvaničan |
 | Mastery poen dodaje jedan nivo na skil i može iznad 10; nivoi 51–70 daju mastery poene, ne skill poene | Drpalo, igra, 6. 12. 2026. (rečima, bez screenshot-a) + zvanični članak v0.28.6-beta (cena 1, 2, 4, 8 po bonus nivou) | potvrđeno u igri (+1 nivo, iznad 10); cena iznad 8 i gornja granica NEPROVERENO |
+| Bonus saveza na skilove (strateški resursi, „plave tačkice”): `skills.<skil>.strategic` je ravna vrednost koja se dodaje na skil; `value` je ne sadrži, `total` je sadrži (npr. health 150 + 10 = 160, loot 15 + 2 = 17, management 1 + 1 = 2; precision 75 + 5 + oprema 37 → 100, višak 17 × 4 = 68 u attack `overflow`) | api2.warera.io user.getUserById, 16. 12. 2026. ~22:00 UTC; kalkulator čita polje direktno za svakog igrača | zvaničan API; koji resurs daje koji skil i zašto neki igrači nemaju bonus NEPROVERENO (ne koristi se u računu) |
 | Bonusi regiona, države, depoziti | nije proveravano posle updatea | NEPROVEREno, ne računa se |
 | Lični rad, wooden case i pool loot | procena | okvirno |
 

@@ -165,11 +165,20 @@ let SKL=null,SKOFF={};
 let MAST={};
 // Mastery nivoi koje si već potrošio u igri, po skilu (API user.getUserById → skills.<skil>.mastery); vrednosti iz profila ih već sadrže
 let MAPI={};
-const SKK=Object.keys(SKD),skLv=k=>SKL&&SKL[k]!=null?SKL[k]:Math.round((BASE[k]-SKD[k][1])/SKD[k][2]),skVal=(k,l)=>SKD[k][1]+(l+(MAST[k]||0))*SKD[k][2]+(SKOFF[k]||0),skCost=l=>l*(l+1)/2;
+// bonus saveza na skilove (strateški resursi tvoje države i saveza, „plave tačkice“ u igri): API user.getUserById → skills.<skil>.strategic,
+// ravna vrednost koja se dodaje na skil; skills.<skil>.value je NE sadrži, total je sadrži (zvaničan API, 16. 12. 2026: npr. health 150 + 10 = 160)
+let STRAT={};
+const STRK={attack:"attack",precision:"precision",cc:"criticalChance",cd:"criticalDamages",armor:"armor",dodge:"dodge",health:"health",hunger:"hunger",loot:"lootChance",companies:"companies",production:"production",management:"management",energy:"energy"};
+function stratIzApi(sk){const o={};if(!sk)return o;for(const[k,a]of Object.entries(STRK)){const v=+((sk[a]||{}).strategic)||0;if(v>0)o[k]=v}return o}
+// skilovi za borbu iz profila: vrednost skila + bonus saveza (premešteno iz loadUser u index.html, 16. 12. 2026)
+function bazaIzApi(sk){const s=stratIzApi(sk),v=(a,k)=>((sk[a]||{}).value||0)+(s[k]||0);
+  return{attack:v("attack","attack"),precision:v("precision","precision"),cc:v("criticalChance","cc"),cd:v("criticalDamages","cd"),armor:v("armor","armor"),dodge:v("dodge","dodge"),
+    health:v("health","health"),hunger:v("hunger","hunger"),loot:v("lootChance","loot"),rank:sk.attack.militaryRankPercent||0}}
+const SKK=Object.keys(SKD),skLv=k=>SKL&&SKL[k]!=null?SKL[k]:Math.round((BASE[k]-(STRAT[k]||0)-SKD[k][1])/SKD[k][2]),skVal=(k,l)=>SKD[k][1]+(l+(MAST[k]||0))*SKD[k][2]+(SKOFF[k]||0)+(STRAT[k]||0),skCost=l=>l*(l+1)/2;
 // ---- Plan: isplati li se pomeriti eko skil za nivo gore ili dole ----
 // po nivou (API gameConfig.skills, 25-26.11.2026): companies +1 firma (2+n), energy 100+10n, production 30+3n (PP po radu), management 1+n (stat; +2% učinka radnika po poenu stata). Entrepreneurship više ne postoji.
 const ECOD={companies:["Companies limit",1],production:["Production",3],management:["Management",1]};
-const ecoVal=(k,l0,M=MAST)=>{const l=l0+(M[k]||0);return({companies:2+l,production:30+3*l,management:1+l,energy:100+10*l})[k]};
+const ecoVal=(k,l0,M=MAST)=>{const l=l0+(M[k]||0);return({companies:2+l,production:30+3*l,management:1+l,energy:100+10*l})[k]+(STRAT[k]||0)};
 // promena prihoda od eko skilova: E1 = nivoi koje si namestio, LV = nivoi iz profila (API), firms = firme sa dnevnim prihodom.
 // Osnova (LV) se računa sa Mastery nivoima iz profila (M0, podrazumevano MAPI), a novi raspored (E1) sa Mastery iz MAST.
 // Ranije su oba računata sa istim MAST pa se Mastery na Companies/Production/Management/Energy potirao (ispravka 13. 12. 2026).
