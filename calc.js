@@ -49,10 +49,19 @@ const Dn=x=>x/(x+40);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 // medijana sortiranog niza: srednji element, a za paran broj prosek dva srednja
 const median=v=>{const m=v.length>>1;return v.length%2?v[m]:(v[m-1]+v[m])/2};
-// armor skida health u stepenicama: viškom ispod sledeće stepenice ništa ne dobijaš
-const armStep=x=>Math.round(100*(1-Dn(x)));
+// armor skida health u stepenicama: viškom ispod sledeće stepenice ništa ne dobijaš.
+// Health po udarcu (u desetinama) za armor 47–200 ide doslovno iz tabele igrača DESU (zajednica, 16. 12. 2026;
+// 84 → 3,1 potvrđeno na ekranu igre). Igra prikazuje Effective = round(100·armor/(armor+40)), a svaki procenat
+// u tabeli ima tačno jedan health, pa je tabela preslikana na procenat (radi i za armor sa decimalom).
+// Van tabele (procenat ispod 54 ili iznad 83): odsecanje 10×(1−p/100) na jednu decimalu, NEPROVERENO
+// (daje 29 od 30 procenata iz tabele; jedino 56% daje 4,3 umesto 4,4).
+const ARMT=[[47,47,46],[48,49,45],[50,51,44],[52,54,43],[55,56,42],[57,58,41],[59,61,40],[62,63,39],[64,66,38],[67,69,37],[70,72,36],[73,75,35],[76,83,33],[84,91,31],[92,95,30],[96,100,29],[101,105,28],[106,110,27],[111,116,26],[117,123,25],[124,130,24],[131,137,23],[138,146,21],[147,155,20],[156,165,19],[166,188,18],[189,200,17]];
+const ARMP={};for(const[a,b,h]of ARMT)for(let x=a;x<=b;x++)ARMP[Math.round(100*Dn(x))]=h;
+const armStep=x=>{const p=Math.round(100*Dn(x));return p in ARMP?ARMP[p]:Math.floor(10*(1-p/100)*10)};
+// oznaka "neprovereno" ide po armoru, ne po procentu: tabela pokriva samo 47–200 (201 i 202 imaju isti procenat kao 200)
+const armVan=x=>x<47||x>200;
 function armTip(x){const v=armStep(x);let lo=Math.floor(x);while(lo>0&&armStep(lo-1)===v)lo--;let nx=Math.floor(x)+1;while(armStep(nx)===v&&nx<1000)nx++;
-  const extra=+(x-lo).toFixed(1);return`armor ${fmt(x)} je na stepenici ${fmt(v/10,1)} health po udarcu (počinje od ${lo})`+(extra>0?`, ${fmt(extra,1)} viška ne donosi ništa`:"")+`, sledeća stepenica kreće od ${nx}`}
+  const extra=+(x-lo).toFixed(1);return`armor ${fmt(x)} je na stepenici ${fmt(v/10,1)} health po udarcu (počinje od ${lo})`+(extra>0?`, ${fmt(extra,1)} viška ne donosi ništa`:"")+`, sledeća stepenica kreće od ${nx}`+(armVan(x)?" (van DESU tabele 47–200, neprovereno)":"")}
 // dodge se isto prikazuje kao ceo procenat (API totalAfterSoftCap), pa i on ide u stepenicama
 const dodStep=x=>Math.round(100*Dn(x));
 function dodTip(x){const v=dodStep(x);let lo=Math.floor(x);while(lo>0&&dodStep(lo-1)===v)lo--;let nx=Math.floor(x)+1;while(dodStep(nx)===v&&nx<1000)nx++;
@@ -126,7 +135,7 @@ function sess(s,w,a,ammo,pmult,health,meals,q){
   const at=st.atk*(1+s.bonus/100)*(1+AMMOM[ammo]/100)*pmult*(1+BASE.rank/100);
   const Y=(1-A)*at*.5+A*(1-U)*at+A*U*at*(1+m);
   // igra health po udarcu zaokružuje na 0,1, pa armor radi u stepenicama (47 → 4,6, 48–49 → 4,5 …)
-  const aE=1-Math.round(100*(1-Dn(st.armor)))/100, dE=dodStep(st.dodge)/100, hpHit=Math.round(100*(1-Dn(st.armor)))/10*(1-dE);
+  const aE=1-Math.round(100*(1-Dn(st.armor)))/100, dE=dodStep(st.dodge)/100, hpHit=armStep(st.armor)/10*(1-dE);
   const h=(health+meals*BASE.health*FOODHP[s.food]/100)/hpHit, undodged=h*(1-dE);
   // a je jedna boja za ceo set ili objekat sa bojom svakog dela
   const ar=Object.fromEntries(SLOTS.map(sl=>[sl,typeof a==="object"?a[sl]:a])), aMain=armMode(ar);

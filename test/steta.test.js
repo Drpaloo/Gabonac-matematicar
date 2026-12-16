@@ -120,3 +120,42 @@ test("dodTip za 51: stepenica 56% počinje od 50, 1 viška, sledeća od 52", () 
   assert.match(t, /1 viška ne donosi ništa/);
   assert.match(t, /sledeća stepenica kreće od 52 \(\+1 na čizmama\)/);
 });
+
+// Health po udarcu po armoru: cela tabela iz članka igrača DESU (slika tabele, Drpalo poslao 16. 12. 2026),
+// zajednica. Red 84–91 → 3,1 potvrđen i na Drpalovom ekranu igre (84 armora, Effective 68%, −3,1 uz srce), 16. 12. 2026.
+// Drpalo 16. 12. 2026: „drži se te tabele za armor”. Prosto 100 − procenat daje 3,2 na 84, što je pogrešno.
+const TABELA_ARMOR = [[47,47,4.6],[48,49,4.5],[50,51,4.4],[52,54,4.3],[55,56,4.2],[57,58,4.1],[59,61,4],[62,63,3.9],
+  [64,66,3.8],[67,69,3.7],[70,72,3.6],[73,75,3.5],[76,83,3.3],[84,91,3.1],[92,95,3],[96,100,2.9],[101,105,2.8],
+  [106,110,2.7],[111,116,2.6],[117,123,2.5],[124,130,2.4],[131,137,2.3],[138,146,2.1],[147,155,2.0],[156,165,1.9],
+  [166,188,1.8],[189,200,1.7]];
+
+test("armStep prati DESU tabelu za svaki armor od 47 do 200", () => {
+  const ctx = napravi();
+  for (const [od, doo, h] of TABELA_ARMOR)
+    for (let x = od; x <= doo; x++)
+      assert.equal(izracunaj(ctx, `armStep(${x})`), Math.round(h * 10), `armor ${x}`);
+});
+
+test("armTip za 84: stepenica 3,1 od 84 do 91, sledeća od 92", () => {
+  const ctx = napravi();
+  const t = izracunaj(ctx, "armTip(84)");
+  assert.match(t, /stepenici 3[.,]1 health/);
+  assert.match(t, /počinje od 84/);
+  assert.match(t, /sledeća stepenica kreće od 92/);
+});
+
+test("armTip za 83: 76–83 je ista stepenica 3,3 (nema 3,4 ni 3,2)", () => {
+  const ctx = napravi();
+  const t = izracunaj(ctx, "armTip(83)");
+  assert.match(t, /stepenici 3[.,]3 health/);
+  assert.match(t, /počinje od 76/);
+  assert.match(t, /sledeća stepenica kreće od 84/);
+});
+
+test("armTip van tabele (46, 201) nosi oznaku neprovereno, 47 i 200 ne", () => {
+  const ctx = napravi();
+  assert.match(izracunaj(ctx, "armTip(46)"), /neprovereno/);
+  assert.match(izracunaj(ctx, "armTip(201)"), /neprovereno/);
+  assert.doesNotMatch(izracunaj(ctx, "armTip(47)"), /neprovereno/);
+  assert.doesNotMatch(izracunaj(ctx, "armTip(200)"), /neprovereno/);
+});
