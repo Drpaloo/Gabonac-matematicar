@@ -149,11 +149,12 @@ function sKvalitetom() {
 }
 const SVE1 = { weapon: 1, helmet: 1, chest: 1, pants: 1, boots: 1, gloves: 1 };
 
-test("tuneQ sa cenama po kvalitetu pomera komade", () => { // zaključano 30. 11. 2026, nije nezavisno provereno
+test("tuneQ sa cenama po kvalitetu pomera komade", () => { // zaključano 30. 11. 2026, ponovo 16. 12. 2026 (health po udarcu iz DESU tabele), nije nezavisno provereno
   const ctx = sKvalitetom();
   const qs1 = json(izracunaj(ctx, "tuneQ({...REC,...NO2,weap:'2',armor:'2',ammo:'light',food:'steak',bonus:70,bp:0,ct:0,cap:Infinity,pill:'yes',mine:'yes',q1:50}).qs1"));
   assert.ok(Object.values(qs1).some((v) => v !== 0.5));
-  assert.deepEqual(qs1, SVE1);
+  // grudi i pantalone sada staju na nižem kvalitetu jer viši ne prelazi sledeću armor stepenicu
+  assert.deepEqual(qs1, { ...SVE1, chest: 0.75, pants: 0.5 });
 });
 
 test("bestBuild(70) sa cenama po kvalitetu", () => { // zaključano 30. 11. 2026, ponovo 13. 12. 2026 (dodge u stepenicama), nije nezavisno provereno
