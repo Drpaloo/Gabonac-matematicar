@@ -173,6 +173,7 @@ details.adv[open]{display:grid;gap:16px}
 .skl .msr .mb{display:flex;gap:3px;flex:1;min-width:20px}.skl .msr .mb i{display:block;width:18px;height:10px;border-radius:2px;background:#b48cf0}
 .mbox{border:1px solid #b48cf0;border-radius:8px;padding:10px 12px;background:rgba(180,140,240,.07)}.mbox b{color:#b48cf0}
 .skl .skn{display:grid;gap:1px;min-width:0}.skl .skn b{font-size:14px}.skl .skn span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.skl .skn .sdot{display:inline-flex;align-items:center;gap:4px;margin-left:8px;color:#5aa9ff;font-size:12px}.skl .skn .sdot::before{content:"";width:8px;height:8px;border-radius:50%;background:#5aa9ff;display:inline-block}
 .skl .bar{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;align-items:center;min-width:0}.skl .bar i{display:block;height:14px;border-radius:2px;background:rgba(255,255,255,.08)}
 .skl .bar i.on{background:var(--brass)}.skl .bar i.up{background:var(--good)}.skl .bar i.dn{background:transparent;outline:1px solid var(--bad);outline-offset:-1px}
 .skl .skg{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);padding:12px 4px 4px}
@@ -637,7 +638,7 @@ details.panel>summary:has(.bsum)>span:first-child{white-space:nowrap}details.pan
   </div>
 </div>
 
-<script src="calc.js?v=9"></script>
+<script src="calc.js?v=10"></script>
 <script>
 
 function seg(id,opts){document.getElementById(id).innerHTML=Object.entries(opts).map(([k,v])=>`<input type="radio" name="${id}" id="${id}-${k}" value="${k}"><label for="${id}-${k}">${v}</label>`).join("")}
@@ -1093,7 +1094,7 @@ function tables(){
 
 function setLive(){const d=new Date(D.updatedAt),me=D.me;liveTag.className="live";
   liveTag.textContent=`${me.username} · ${me.countryName||""}${me.muName?" · MU "+me.muName:""} · učitano ${d.toLocaleTimeString("sr-Latn",{hour:"2-digit",minute:"2-digit"})}${KEY?"":" · bez ključa"}`;
-  footSkills.textContent=`Tvoji skilovi: attack ${BASE.attack}, precision ${BASE.precision}, crit chance ${BASE.cc}, crit damage ${BASE.cd}, armor ${BASE.armor}, dodge ${BASE.dodge}, health ${BASE.health}, hunger ${BASE.hunger}, loot ${BASE.loot}, rank +${BASE.rank}%.`}
+  footSkills.textContent=`Tvoji skilovi: attack ${BASE.attack}, precision ${BASE.precision}, crit chance ${BASE.cc}, crit damage ${BASE.cd}, armor ${BASE.armor}, dodge ${BASE.dodge}, health ${BASE.health}, hunger ${BASE.hunger}, loot ${BASE.loot}, rank +${BASE.rank}%.${Object.keys(STRAT).length?` Uračunat bonus saveza: ${Object.entries(STRAT).map(([k,v])=>skName(k).toLowerCase()+" +"+v).join(", ")}.`:""}`}
 
 let saved=null;
 // panel bitke je posle preuređenja van .controls, pa isti slušalac kačimo na oba
@@ -1282,7 +1283,7 @@ function skManual(){const L0=Object.fromEntries(SKK.map(k=>[k,skLv(k)])),free=D.
   const mst=k=>{if(!mShow)return"";const n=MM[k]||0,c=masteryBonusCost(n+1),pk=(SKMAST&&SKMAST.hyp&&SKMAST.add[k])||(SKFRESH&&SKNEXT&&SKNEXT.k===k)?`<span class="mt" style="color:var(--good)">← sledeći Mastery poen (kad ga dobiješ) ide ovde</span>`:"";
     return`<div class="msr"><span class="mt">Mastery</span><span class="mb" aria-hidden="true">${"<i></i>".repeat(n)}</span><span class="stp"><button type="button" data-m="${k}" data-d="-1" aria-label="${skName(k)} Mastery manje" ${n<=0?"disabled":""}>−</button><b>+${n}</b><button type="button" class="pc" data-m="${k}" data-d="1" aria-label="${skName(k)} Mastery više, košta ${c} poena" title="Sledeći Mastery nivo košta ${c} poena" ${c>mLeft?"disabled":""}>+${c}</button></span>${pk}</div>`};
   const vm=k=>withMast(MM,()=>SKD[k]?skVal(k,SKM[k]):ecoVal(k,ECM[k]));
-  const row=(name,val,l,b,attr,k,aria,dis1,dis2)=>`<div class="sk${!SKFRESH&&(l!==b||MM[k])?" cur":""}"><div class="skn"><b>${name}</b><span>${vm(k)}${MM[k]?` (Mastery +${MM[k]})`:""}</span></div>${bar(l,b)}<span class="stp"><button type="button" ${attr}="${k}" data-d="-1" aria-label="${aria} manje" ${dis1?"disabled":""}>−</button><b>${l}</b><button type="button" class="pc" ${attr}="${k}" data-d="1" aria-label="${aria} više${l<10?`, košta ${l+1} poena`:""}" title="${l<10?`Sledeći nivo košta ${l+1} poena`:"Maksimum"}" ${dis2?"disabled":""}>+${l<10?l+1:""}</button></span>${mst(k)}</div>`;
+  const row=(name,val,l,b,attr,k,aria,dis1,dis2)=>`<div class="sk${!SKFRESH&&(l!==b||MM[k])?" cur":""}"><div class="skn"><b>${name}</b><span>${vm(k)}${MM[k]?` (Mastery +${MM[k]})`:""}${STRAT[k]?`<span class="sdot" title="Bonus saveza (strateški resurs): +${STRAT[k]}, već uračunat u vrednost">savez +${STRAT[k]}</span>`:""}</span></div>${bar(l,b)}<span class="stp"><button type="button" ${attr}="${k}" data-d="-1" aria-label="${aria} manje" ${dis1?"disabled":""}>−</button><b>${l}</b><button type="button" class="pc" ${attr}="${k}" data-d="1" aria-label="${aria} više${l<10?`, košta ${l+1} poena`:""}" title="${l<10?`Sledeći nivo košta ${l+1} poena`:"Maksimum"}" ${dis2?"disabled":""}>+${l<10?l+1:""}</button></span>${mst(k)}</div>`;
   tSkM.innerHTML=SKV.map(k=>row(SKD[k][3],skVal(k,SKM[k]),SKM[k],L0[k],"data-k",k,SKD[k][3],SKM[k]<=0,SKM[k]>=10||skCost(SKM[k]+1)-skCost(SKM[k])>left||(SKM[k]===0&&T<(UNL[k]||1)))).join("")+
     (LV?`<div class="skg">Ekonomski skilovi</div>`+EK.map(k=>row(skName(k),ecoVal(k,ECM[k]),ECM[k],LV[k],"data-e",k,skName(k),ECM[k]<=0,ECM[k]>=10||ECM[k]+1>left||(ECM[k]===0&&T<(ECUNL[k]||1)))).join(""):"");
   skLeft.textContent=`${T>lvNow?`Nivo ${T} (sad ${lvNow}): +${planPts(lvNow,T)} skill poena${planMast(lvNow,T)?`, +${planMast(lvNow,T)} Mastery`:""}. `:""}Ostalo ${left} od ${budget} poena. Broj na + je cena sledećeg nivoa.`;
@@ -1593,18 +1594,18 @@ async function loadUser(name){
     for(const id of (sr.userIds||[]).slice(0,5)){const u=await api("user.getUserById",{userId:id});if(u.username.toLowerCase()===name.toLowerCase()){user=u;break}if(!user)user=u}
     if(!user)throw new Error("Nema igrača sa tim imenom.");
     const sk=user.skills;
-    BASE={attack:sk.attack.value,precision:sk.precision.value,cc:sk.criticalChance.value,cd:sk.criticalDamages.value,armor:sk.armor.value,dodge:sk.dodge.value,
-      health:sk.health.value,hunger:sk.hunger.value,loot:sk.lootChance.value,rank:sk.attack.militaryRankPercent||0};
+    // bonus saveza (skills.<skil>.strategic) ulazi u skil; vidi stratIzApi/bazaIzApi u calc.js
+    STRAT=stratIzApi(sk);BASE=bazaIzApi(sk);
     SKL=Object.fromEntries(SKK.map(k=>[k,sk[SKD[k][0]].level||0]));
     // Mastery iz profila (skills.<skil>.mastery): potrošeni Mastery nivoi po skilu; vrednost skila ih već sadrži, pa se izuzimaju iz pomaka SKOFF
     MAPI=Object.fromEntries([...SKK.map(k=>[k,(sk[SKD[k][0]]||{}).mastery||0]),...["companies","production","management","energy"].map(k=>[k,(sk[k]||{}).mastery||0])].filter(x=>x[1]>0));MAST={...MAPI};MM={...MAPI};SKMAST=null;SKFRESH=false;SKNEXT=null;
-    SKOFF=Object.fromEntries(SKK.map(k=>[k,BASE[k]-(SKD[k][1]+(SKL[k]+(MAPI[k]||0))*SKD[k][2])]));
+    SKOFF=Object.fromEntries(SKK.map(k=>[k,BASE[k]-(STRAT[k]||0)-(SKD[k][1]+(SKL[k]+(MAPI[k]||0))*SKD[k][2])]));
     step("Učitavam državu, MU i opremu…");
     const [cl,mu,eq,dip]=await Promise.all([api("country.getAllCountries"),user.mu?api("mu.getById",{muId:user.mu}).catch(()=>({})):{},api("inventory.fetchCurrentEquipment",{userId:user._id}).catch(()=>null),api("countryDiplomacy.getByCountry",{countryId:user.country}).catch(()=>null)]);
     const countries=Array.isArray(cl)?cl:(cl.items||[]);countries.forEach(c=>CNAME[c._id]=c.name);
     const mine=countries.find(c=>c._id===user.country)||{};
     const me={id:user._id,username:user.username,country:user.country,countryName:CNAME[user.country]||"",mu:user.mu||null,muName:mu.name||"",hq:(mu.activeUpgradeLevels||{}).headquarters||0,allies:mine.allies||[],wars:mine.warsWith||[],enemy:mine.enemy||null,pacts:Object.fromEntries(((dip&&dip.defensivePacts)||[]).map(x=>[x.partner,x.bonusPercent])),
-      bar:{hp:sk.health.currentBarValue??null,hpMax:sk.health.value,hpReg:sk.health.hourlyBarRegen||sk.health.value/10,debuffEnd:(user.buffs||{}).debuffEndAt||null,debuff:((user.buffs||{}).debuffCodes||[]).includes("cocain")}};
+      bar:{hp:sk.health.currentBarValue??null,hpMax:BASE.health,hpReg:sk.health.hourlyBarRegen||BASE.health/10,debuffEnd:(user.buffs||{}).debuffEndAt||null,debuff:((user.buffs||{}).debuffCodes||[]).includes("cocain")}};
     // bonus saveza: kao u igri (alliance config): do 10% razvoja sveta +30% (potvrđeno u igri 27. 11.), pa -4% za svaki procenat preko, najmanje -20%
     if(mine.allianceId)try{const [al,wd]=await Promise.all([api("alliance.getById",{allianceId:mine.allianceId}),api("gameStat.getWorldDevelopment")]);
       const sh=wd>0?(al.coreDevelopment||0)/wd*100:0,mm=(al.memberCountries||[]);
@@ -1656,7 +1657,7 @@ async function loadUser(name){
     const allP=await api("itemTrading.getPrices").catch(()=>({}));
     D.econ={prices:allP,book:PR,items:Object.fromEntries(Object.entries(cfg).filter(([k,v])=>v&&v.productionPoints).map(([k,v])=>[k,{pp:v.productionPoints,needs:v.productionNeeds||{},ammo:v.usage==="ammo"}])),
       countries:countries.map(c=>({id:c._id,n:c.name,spec:c.specializedItem,pct:c.strategicResources?.bonuses?.productionPercent||0,ind:null,party:c.rulingParty})),
-      sk:{entV:0,entR:(sk.energy||{}).hourlyBarRegen||0,prod:sk.production.total||sk.production.value,comp:sk.companies.value,mgmt:sk.management.total||sk.management.value,nFirms:comps.length,lv:{companies:sk.companies.level||0,production:sk.production.level||0,management:sk.management.level||0}}};
+      sk:{entV:0,entR:(sk.energy||{}).hourlyBarRegen||0,prod:sk.production.total||sk.production.value,comp:sk.companies.total||sk.companies.value,mgmt:sk.management.total||sk.management.value,nFirms:comps.length,lv:{companies:sk.companies.level||0,production:sk.production.level||0,management:sk.management.level||0}}};
     D.econ.sk.enR=(sk.energy||{}).hourlyBarRegen||0;D.econ.sk.lv.energy=(sk.energy||{}).level||0;
     D.econ.jobW=0;D.econ.jobNote="isključeno: tržište rada nije proveravano posle updatea";
     tEcF.innerHTML="";ecSum.textContent="";
@@ -1745,7 +1746,7 @@ loadContracts=async b=>{if(b._ct)return false;b._ct=1;const me=D.me||{};
     }catch(e){}}
   return true};
 
-const VKV="fafb6f6ae0";
+const VKV="8590eff83f";
 (function(){try{const q=new URLSearchParams(location.search);if(q.has("v")||q.has("u"))history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
   let busy=false;const chk=async()=>{if(busy||document.hidden)return;busy=true;try{
     const r=await fetch(location.pathname+"?nc="+Date.now(),{cache:"no-store"});if(!r.ok)return;
